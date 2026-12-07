@@ -413,6 +413,76 @@ systemctl start tomcat</pre></div>
     <tr><td>교체된 서버의 로그가 없음</td><td>로그를 로컬 디스크에만 기록</td><td>중앙 로그 수집(트랙 4)</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 6강 ============ -->
+<article id="c6" data-num="6" data-part="3부 · 컴퓨팅과 저장" data-short="스토리지와 DB" data-desc="블록·파일·오브젝트, 매니지드 DB의 이중화와 백업">
+  <p class="part">3부 · 컴퓨팅과 저장</p>
+  <h2><span class="num">6</span>스토리지와 매니지드 DB</h2>
+  <p class="lede">클라우드 저장소는 세 가지 모양입니다. 서버에 붙이는 <b>블록</b>, 여러 서버가 나눠 쓰는 <b>파일</b>, 그리고 HTTP로 넣고 꺼내는 <b>오브젝트</b>. 그리고 DB는 직접 설치하기보다 매니지드로 쓰는 쪽이 운영 부담을 크게 덜어 줍니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="블록 스토리지는 서버 하나에, 파일 스토리지는 여러 서버가 공유, 오브젝트 스토리지는 HTTP API로 접근. 매니지드 DB는 다른 가용 영역에 대기 복제본과 읽기 복제본을 둔다">
+      <rect x="20" y="20" width="560" height="260" rx="12" class="zn"/>
+      <text x="36" y="44" class="bd">저장소 세 가지</text>
+      <rect x="40" y="64" width="160" height="60" rx="8" class="n"/><text x="120" y="90" class="c bd">블록</text><text x="120" y="110" class="c sm">EBS · 관리형 디스크</text>
+      <rect x="40" y="150" width="160" height="40" rx="6" class="ne"/><text x="120" y="175" class="c w" style="font-size:12px">서버 1대에 마운트</text>
+      <path d="M120 124V148" class="l"/>
+      <rect x="220" y="64" width="160" height="60" rx="8" class="n"/><text x="300" y="90" class="c bd">파일</text><text x="300" y="110" class="c sm">EFS · Azure Files (NFS)</text>
+      <rect x="220" y="150" width="75" height="40" rx="6" class="ne"/><rect x="305" y="150" width="75" height="40" rx="6" class="ne"/>
+      <text x="300" y="210" class="c sm">여러 서버 공유</text>
+      <path d="M270 124L257 148" class="l"/><path d="M330 124L342 148" class="l"/>
+      <rect x="400" y="64" width="160" height="60" rx="8" class="zp"/><text x="480" y="90" class="c bd">오브젝트</text><text x="480" y="110" class="c sm">S3 · Blob · GCS</text>
+      <text x="480" y="160" class="c sm">HTTP API로</text><text x="480" y="180" class="c sm">PUT · GET</text><text x="480" y="210" class="c sm">사실상 무제한, 가장 쌈</text>
+      <text x="40" y="250" class="sm">OS·DB 데이터 → 블록  ·  공유 폴더 → 파일  ·  업로드·백업·로그 보관 → 오브젝트</text>
+
+      <rect x="610" y="20" width="370" height="260" rx="12" class="zg"/>
+      <text x="626" y="44" class="bd">매니지드 DB</text>
+      <rect x="630" y="64" width="150" height="66" rx="8" class="ne"/><text x="705" y="92" class="c bd w">primary</text><text x="705" y="114" class="c w" style="font-size:11.5px">AZ a</text>
+      <rect x="810" y="64" width="150" height="66" rx="8" class="n"/><text x="885" y="92" class="c bd">standby</text><text x="885" y="114" class="c sm">AZ c · 동기 복제</text>
+      <path d="M780 97H808" class="lg"/>
+      <rect x="630" y="160" width="150" height="56" rx="8" class="n"/><text x="705" y="184" class="c bd">읽기 복제본</text><text x="705" y="204" class="c sm">비동기 · 조회용</text>
+      <path d="M705 130V158" class="l"/>
+      <rect x="810" y="160" width="150" height="56" rx="8" class="zp"/><text x="885" y="184" class="c bd">자동 백업</text><text x="885" y="204" class="c sm">시점 복구</text>
+      <text x="626" y="250" class="sm">primary 장애 시 standby로 자동 전환 (수십 초~수 분)</text>
+    </svg></div>
+    <figcaption>오른쪽 그림에서 운영자가 직접 하는 일은 거의 없습니다. 이중화, 장애 조치, 백업, 마이너 패치를 사업자가 합니다. 대신 DB 엔진 설정 중 일부는 바꿀 수 없고, 장애 조치 순간 DB 주소(DNS)가 새 primary를 가리키도록 바뀌므로 애플리케이션의 커넥션 풀이 이를 따라가야 합니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>블록 스토리지</b>: 크기와 성능(IOPS, 처리량)을 따로 고를 수 있습니다. AZ에 묶여 있어 다른 AZ의 서버에는 못 붙입니다(트랙 2의 8강 “영역 불일치”와 같은 이유).</li>
+    <li><b>오브젝트 스토리지</b>: 파일을 키로 저장하는 거대한 저장소. 수명 주기 규칙으로 오래된 것은 더 싼 등급으로 옮기거나 삭제합니다. 공개 설정 실수가 가장 흔한 사고라 계정 단위로 공개 차단을 켭니다.</li>
+    <li><b>매니지드 DB</b>: 멀티 AZ(대기 복제본, 장애 조치용), 읽기 복제본(조회 분산), 자동 백업과 시점 복구(PITR). Aurora·AlloyDB 같은 클라우드 전용 엔진은 저장 계층을 따로 두어 복제와 확장이 더 빠릅니다.</li>
+    <li><b>장애 조치와 커넥션 풀</b>: 전환되면 기존 연결은 끊기고 같은 DNS 이름이 새 primary를 가리킵니다. JVM의 DNS 캐시(<code>networkaddress.cache.ttl</code>)가 길면 옛 주소에 계속 붙으려 합니다. 풀의 연결 검증과 짧은 수명(트랙 1의 4강)이 여기서도 중요합니다.</li>
+    <li><b>백업은 복구 연습까지</b>: 자동 백업이 켜져 있어도 복구해 본 적이 없다면 백업이 있다고 말할 수 없습니다. 복구 시간이 곧 RTO입니다(12강).</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘에서 DB 이중화는 공유 스토리지(SAN) + 클러스터 소프트웨어, 또는 Oracle Data Guard 같은 복제였고 구축과 전환 훈련 자체가 큰 프로젝트였습니다. 매니지드 DB는 체크박스 하나로 멀티 AZ를 만듭니다. 대신 <b>OS 접속 불가, 일부 파라미터 변경 불가, 정해진 유지보수 시간</b>이라는 제약을 받아들여야 합니다. Oracle처럼 라이선스가 걸린 DB는 클라우드에서의 라이선스 조건을 꼭 확인해야 하고, 그래서 이전과 함께 PostgreSQL 같은 오픈소스로 바꾸는 경우도 많습니다(10강).</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">JVM DNS 캐시 짧게 — 장애 조치 후 새 primary를 빨리 따라가게</div><pre># $JAVA_HOME/conf/security/java.security 또는 기동 옵션
+networkaddress.cache.ttl=30
+# 또는 -Dsun.net.inetaddr.ttl=30  (구형 방식)
+# 커넥션 풀: 끊긴 연결을 빨리 버리도록 검증·수명 설정 (트랙 1의 4강)</pre></div>
+  <div class="code"><div class="cap">오브젝트 저장소 수명 주기 (개념)</div><pre>uploads/  : 30일 후 저빈도 등급, 365일 후 보관 등급
+logs/     : 90일 후 삭제
+dumps/    : 14일 후 삭제        # 트랙 1의 8강 덤프 보관용</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>매니지드 DB의 <b>유지보수 시간</b>을 꼭 운영 비수기로 정해 두세요. 기본값이 한국 시간 낮일 수 있습니다. 그리고 블록 디스크의 성능은 크기에 비례하는 종류가 있어서, “용량은 남는데 느리다”면 디스크를 키우거나 성능을 따로 사는 타입으로 바꿔야 할 수 있습니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>DB 장애 조치 뒤 앱이 계속 에러</td><td>JVM DNS 캐시, 풀이 죽은 연결 보유</td><td>DNS TTL, 풀 검증 설정</td></tr>
+    <tr><td>낮 시간에 DB가 잠깐 끊김</td><td>유지보수 시간 설정</td><td>유지보수 창, 예정 이벤트 알림</td></tr>
+    <tr><td>디스크는 여유인데 I/O 대기</td><td>IOPS·처리량 한도</td><td>디스크 지표의 한도 도달 여부</td></tr>
+    <tr><td>버킷 데이터 외부 노출</td><td>공개 설정, 넓은 정책</td><td>계정 단위 공개 차단, 버킷 정책</td></tr>
+    <tr><td>복구해 보니 예상보다 오래 걸림</td><td>복구 연습 부재</td><td>정기 복구 훈련, 소요 시간 기록</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
