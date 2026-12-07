@@ -384,6 +384,95 @@ service:
     <tr><td>span 속성에 개인정보</td><td>SQL 파라미터·헤더 통째 수집</td><td>에이전트 속성 수집 설정, Collector에서 삭제</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 5강 ============ -->
+<article id="o5" data-num="5" data-part="2부 · 신호 수집" data-short="APM 실전" data-desc="제니퍼·스카우터·핀포인트·와탭, 액티브 서비스, 응답 분포 읽기">
+  <p class="part">2부 · 신호 수집</p>
+  <h2><span class="num">5</span>APM 실전: 국내 현장의 화면 읽기</h2>
+  <p class="lede">국내 WAS 운영 현장에서 장애 때 가장 먼저 여는 화면은 여전히 APM입니다. 이 강의는 제품 설명보다 <b>화면에서 무엇을 읽어 내는가</b>에 집중합니다. 액티브 서비스, 응답시간 분포(점 그래프), 트랜잭션 프로파일 세 화면만 제대로 읽어도 장애의 절반은 방향이 잡힙니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="응답시간 분포 점 그래프에서 세로 줄, 위쪽 가로 줄, 전체 상승 패턴과 액티브 서비스 막대의 구간 색을 읽는 방법">
+      <rect x="20" y="20" width="600" height="290" rx="12" class="zn"/>
+      <text x="36" y="46" class="bd">응답시간 분포 (점 하나 = 요청 1건)</text>
+      <path d="M60 280H600" class="ld"/><path d="M60 280V60" class="ld"/>
+      <text x="56" y="300" class="sm">시간 →</text><text x="66" y="72" class="sm">응답시간</text>
+      <g class="eb">
+        <circle cx="80" cy="262" r="3"/><circle cx="95" cy="268" r="3"/><circle cx="110" cy="258" r="3"/><circle cx="125" cy="266" r="3"/><circle cx="140" cy="260" r="3"/><circle cx="160" cy="270" r="3"/><circle cx="175" cy="255" r="3"/><circle cx="190" cy="264" r="3"/>
+        <circle cx="260" cy="262" r="3"/><circle cx="275" cy="268" r="3"/><circle cx="290" cy="259" r="3"/><circle cx="305" cy="266" r="3"/><circle cx="320" cy="257" r="3"/><circle cx="335" cy="265" r="3"/>
+        <circle cx="400" cy="262" r="3"/><circle cx="415" cy="266" r="3"/><circle cx="430" cy="258" r="3"/>
+      </g>
+      <g class="hb">
+        <circle cx="222" cy="250" r="3"/><circle cx="222" cy="225" r="3"/><circle cx="222" cy="200" r="3"/><circle cx="222" cy="175" r="3"/><circle cx="222" cy="150" r="3"/><circle cx="222" cy="125" r="3"/>
+        <circle cx="360" cy="100" r="3"/><circle cx="380" cy="100" r="3"/><circle cx="400" cy="100" r="3"/><circle cx="420" cy="100" r="3"/><circle cx="440" cy="100" r="3"/>
+        <circle cx="480" cy="230" r="3"/><circle cx="495" cy="215" r="3"/><circle cx="510" cy="205" r="3"/><circle cx="525" cy="190" r="3"/><circle cx="540" cy="185" r="3"/><circle cx="555" cy="170" r="3"/><circle cx="570" cy="160" r="3"/>
+      </g>
+      <text x="222" y="110" class="c sm hot">① 세로 줄</text>
+      <text x="400" y="88" class="c sm hot">② 위쪽 가로 줄</text>
+      <text x="530" y="150" class="c sm hot">③ 전체가 서서히</text>
+
+      <rect x="660" y="20" width="320" height="140" rx="12" class="zg"/>
+      <text x="676" y="46" class="bd">패턴이 말하는 것</text>
+      <text x="676" y="74" style="font-size:12.5px">① 그 순간 모두 멈춤 → GC·락·DB 잠금</text>
+      <text x="676" y="100" style="font-size:12.5px">② 같은 시간에 끊김 → 타임아웃 값</text>
+      <text x="676" y="126" style="font-size:12.5px">③ 점점 느려짐 → 풀 고갈·메모리 누수</text>
+      <text x="676" y="148" class="sm">트랙 1의 13강 표와 같은 읽기</text>
+
+      <rect x="660" y="176" width="320" height="134" rx="12" class="n"/>
+      <text x="676" y="200" class="bd">액티브 서비스 (지금 처리 중)</text>
+      <rect x="676" y="214" width="60" height="22" class="zg"/><rect x="736" y="214" width="40" height="22" class="ne"/><rect x="776" y="214" width="110" height="22" class="zp"/><rect x="886" y="214" width="70" height="22" class="hb"/>
+      <text x="706" y="252" class="c sm">~1초</text><text x="756" y="252" class="c sm">~3초</text><text x="831" y="252" class="c sm">~8초</text><text x="921" y="252" class="c sm">8초+</text>
+      <text x="676" y="278" style="font-size:12.5px">빨강이 쌓이면 목록을 열어</text>
+      <text x="676" y="298" style="font-size:12.5px">공통 SQL·외부 호출을 찾는다</text>
+    </svg></div>
+    <figcaption>분포 그래프는 평균 그래프가 숨기는 모양을 보여 줍니다. 세로 줄(동시 정지), 가로 줄(같은 시간에 끊김), 전체 상승(자원 고갈)의 세 모양만 구분해도 다음에 무엇을 확인할지가 정해집니다.</figcaption>
+  </figure>
+
+  <h3>제품 한눈에</h3>
+  <div class="tw"><table class="map"><thead><tr><th>제품</th><th>형태</th><th>강점</th><th>현장</th></tr></thead><tbody>
+    <tr><td>제니퍼</td><td>상용, 설치형</td><td>X-View, 액티브 서비스, 국내 WAS 지원</td><td>공공·금융·대기업 다수</td></tr>
+    <tr><td>와탭</td><td>상용, SaaS 중심</td><td>설치 간편, 쿠버네티스·DB·서버 통합</td><td>클라우드 전환 조직</td></tr>
+    <tr><td>스카우터</td><td>오픈소스</td><td>XLog, 가벼움, 자바 WAS</td><td>비용 민감 조직, 학습용</td></tr>
+    <tr><td>핀포인트</td><td>오픈소스</td><td>서비스 지도, 분산 추적</td><td>대규모 자바 서비스</td></tr>
+    <tr><td>Datadog · Dynatrace 등</td><td>상용 SaaS</td><td>메트릭·로그·추적 통합, 넓은 연동</td><td>글로벌·클라우드 중심</td></tr>
+    <tr><td>OTel + 오픈소스 저장소</td><td>표준 + 조립</td><td>벤더 중립, 비용 통제</td><td>플랫폼 팀이 있는 조직</td></tr>
+  </tbody></table></div>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>액티브 서비스</b>: 지금 처리 중인 요청 수와 경과 시간. TPS는 그대로인데 이 숫자가 계단처럼 쌓이면 뒤에서 막힌 것입니다. 목록을 열면 각 요청이 지금 어느 SQL, 어느 외부 호출에서 기다리는지 보입니다. 사실상 <b>실시간 스레드 덤프</b>입니다.</li>
+    <li><b>트랜잭션 프로파일</b>: 요청 하나의 메서드 호출, SQL과 바인드 값, 외부 호출, 각 소요 시간. “SQL 하나가 3초”인지 “0.01초 SQL을 3,000번”(N+1)인지가 여기서 갈립니다.</li>
+    <li><b>서비스 지도</b>: 호출 관계와 구간별 응답시간을 그림으로. 핀포인트와 대부분의 상용 APM에 있고, 9강의 원인 추정이 이 지도를 씁니다.</li>
+    <li><b>에이전트 오버헤드</b>: 보통 CPU·응답시간 몇 % 수준이지만, 프로파일 깊이와 SQL 바인드 수집을 늘리면 커집니다. 도입 전 성능 시험 환경에서 켜고 끈 결과를 비교해 두세요.</li>
+    <li><b>APM과 OTel</b>: 상용 APM 에이전트와 OTel 에이전트를 한 JVM에 동시에 붙이면 바이트코드 계측이 충돌할 수 있습니다. 하나를 고르거나, 제품이 OTel 수신을 지원하는지 확인합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>APM 이전에는 “느리다”는 전화를 받으면 WAS에 들어가 스레드 덤프를 몇 번 뜨고, SQL은 DBA에게 물어봐야 했습니다(트랙 1의 8강). APM은 그 과정을 <b>항상 켜져 있는 화면</b>으로 바꿨습니다. 이제 바뀌는 것은 범위입니다. WAS 하나를 깊게 보던 APM이 쿠버네티스 Pod, 클라우드 매니지드 서비스, 프런트엔드(브라우저)까지 넓어지고, 메트릭·로그 시스템과 합쳐지고 있습니다. 그래도 장애 때 가장 먼저 여는 화면이 “지금 처리 중인 요청 목록”이라는 점은 그대로입니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">도입 시 정해 둘 것 (점검표)</div><pre># 1. 이름: 서비스·인스턴스 이름 규칙 (메트릭·로그와 같게)
+#    shop / prd / was-01  ← Pod 이름이면 재기동마다 바뀌므로 그룹 기준 확인
+# 2. 수집 범위: SQL 바인드 값 수집 여부 (개인정보), 헤더·쿠키 제외
+# 3. 임계 구간: 액티브 서비스 색 구간 (1초 / 3초 / 8초 등 서비스에 맞게)
+# 4. 보관: 트랜잭션 상세 며칠, 요약 지표 몇 달
+# 5. 오버헤드: 성능 시험에서 켬/끔 TPS·CPU 비교 결과 기록
+# 6. 연결: trace_id(또는 APM 거래 ID)를 애플리케이션 로그에 출력</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>APM 화면을 장애 때 처음 보면 아무것도 안 보입니다. <b>평소 모양</b>을 알아야 이상이 보이기 때문입니다. 월요일 오전, 월말 배치, 이벤트 오픈 때의 분포 그래프를 캡처해 두고, 신입이 오면 “정상은 이렇게 생겼다”를 먼저 보여 주세요. 그게 사람에게 주는 이상 탐지 학습 데이터입니다(8강).</p>
+  </div>
+
+  <h3>화면에서 보이는 패턴</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>보이는 것</th><th>의미</th><th>다음 확인</th></tr></thead><tbody>
+    <tr><td>액티브 서비스 전부 같은 SQL에서 대기</td><td>DB 잠금 또는 느린 쿼리</td><td>DB 세션·잠금, 실행 계획 변경</td></tr>
+    <tr><td>액티브 서비스 전부 커넥션 획득 대기</td><td>풀 고갈</td><td>풀 사용 중인 요청이 무엇을 하는지(트랙 1의 4강)</td></tr>
+    <tr><td>프로파일에 같은 SQL 수백 번</td><td>N+1 조회</td><td>개발팀과 조회 방식 개선</td></tr>
+    <tr><td>특정 인스턴스만 분포가 높음</td><td>그 인스턴스의 힙·디스크·노드 문제</td><td>인스턴스 비교, LB 제외 후 분석</td></tr>
+    <tr><td>APM 도입 후 전체 응답시간 증가</td><td>에이전트 수집 범위 과다</td><td>프로파일 깊이, 바인드 수집 설정</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
