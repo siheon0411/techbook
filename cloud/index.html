@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클라우드 · Techbook</title>
+<meta name="description" content="온프렘 운영자를 위한 클라우드 교재. 강의마다 온프렘과 비교합니다.">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="https://siheon0411.github.io/techbook/apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="https://siheon0411.github.io/techbook/apple-touch-icon-precomposed.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#00a86b">
+<meta name="apple-mobile-web-app-title" content="Techbook">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-book="클라우드">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkg"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkh"/></marker>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="../index.html"><i></i>Techbook</a><a class="trk" href="#home">클라우드</a>
+  <span class="ver">트랙 3 · 2026.12 초판</span>
+</header>
+
+<div class="wrap">
+<aside class="side" aria-label="강의 목차"><nav id="nav"></nav></aside>
+<main>
+
+<!-- ============ 표지 ============ -->
+<article id="home">
+  <section class="cover">
+    <div>
+      <h1>클라우드</h1>
+      <p>데이터센터에서 서버와 네트워크를 운영해 본 사람이 클라우드로 넘어갈 때 필요한 것을 정리했습니다. 강의마다 “온프렘에서는 이걸 어떻게 했나”를 나란히 놓고 읽습니다.</p>
+    </div>
+    <dl>
+      <dt>13강</dt><dd>기초 → 네트워크 → 컴퓨팅·저장 → IAM → 운영</dd>
+      <dt>강의마다</dt><dd>구조도, 온프렘과 비교, 설정, 장애 확인표</dd>
+      <dt>선수 과목</dt><dd>트랙 1, 트랙 2의 0~6강</dd>
+    </dl>
+  </section>
+
+  <h3>읽는 법</h3>
+  <ul class="k">
+    <li>초록 상자 <b>“온프렘과 비교”</b>는 강의마다 하나씩 있습니다. 같은 문제를 데이터센터에서는 어떻게 풀었고, 클라우드에서는 무엇이 쉬워지고 무엇이 새로 어려워지는지를 짚습니다.</li>
+    <li>예시는 가장 자료가 많은 AWS 용어를 기준으로 쓰고, 2강의 대응표로 Azure·GCP·국내 클라우드 이름을 함께 찾을 수 있게 했습니다. 개념은 어느 클라우드나 같습니다.</li>
+    <li>요금과 서비스 이름은 자주 바뀝니다. 숫자는 감을 잡는 예시로만 보고, 실제 결정은 각 사의 최신 문서와 계산기로 하세요.</li>
+  </ul>
+
+  <h3>목차</h3>
+  <div id="toc" class="toc"></div>
+</article>
+
+<!-- ============ 1강 ============ -->
+<article id="c1" data-num="1" data-part="1부 · 출발점" data-short="클라우드 기초와 온프렘" data-desc="IaaS·PaaS·SaaS, 책임 공유 모델, 리전과 가용 영역">
+  <p class="part">1부 · 출발점</p>
+  <h2><span class="num">1</span>클라우드 기초: 온프렘과 무엇이 다른가</h2>
+  <p class="lede">클라우드는 “남의 데이터센터”이기도 하지만, 핵심은 <b>인프라를 API로 빌리고 쓴 만큼 낸다</b>는 데 있습니다. 서버를 주문하고 몇 주 기다리던 일이 몇 분짜리 API 호출이 되고, 대신 무엇을 누가 책임지는지의 경계가 새로 그어집니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 380" role="img" aria-label="온프렘, IaaS, PaaS, SaaS에서 각 계층을 고객과 클라우드 사업자 중 누가 관리하는지 비교">
+      <text x="20" y="30" class="bd">누가 관리하나</text>
+      <rect x="640" y="16" width="16" height="16" rx="3" class="zp"/><text x="662" y="29" class="sm">우리가 관리</text>
+      <rect x="770" y="16" width="16" height="16" rx="3" class="ne"/><text x="792" y="29" class="sm">클라우드 사업자가 관리</text>
+      <text x="125" y="62" class="c bd">온프렘</text><text x="375" y="62" class="c bd">IaaS</text><text x="625" y="62" class="c bd">PaaS</text><text x="875" y="62" class="c bd">SaaS</text>
+      <text x="125" y="80" class="c sm">자체 데이터센터</text><text x="375" y="80" class="c sm">VM · 네트워크 · 디스크</text><text x="625" y="80" class="c sm">매니지드 DB · 쿠버네티스</text><text x="875" y="80" class="c sm">메일 · 협업 도구</text>
+      <g>
+        <rect x="30"  y="92"  width="190" height="34" rx="5" class="zp"/><rect x="280" y="92"  width="190" height="34" rx="5" class="zp"/><rect x="530" y="92"  width="190" height="34" rx="5" class="zp"/><rect x="780" y="92"  width="190" height="34" rx="5" class="ne"/>
+        <rect x="30"  y="130" width="190" height="34" rx="5" class="zp"/><rect x="280" y="130" width="190" height="34" rx="5" class="zp"/><rect x="530" y="130" width="190" height="34" rx="5" class="zp"/><rect x="780" y="130" width="190" height="34" rx="5" class="ne"/>
+        <rect x="30"  y="168" width="190" height="34" rx="5" class="zp"/><rect x="280" y="168" width="190" height="34" rx="5" class="zp"/><rect x="530" y="168" width="190" height="34" rx="5" class="ne"/><rect x="780" y="168" width="190" height="34" rx="5" class="ne"/>
+        <rect x="30"  y="206" width="190" height="34" rx="5" class="zp"/><rect x="280" y="206" width="190" height="34" rx="5" class="zp"/><rect x="530" y="206" width="190" height="34" rx="5" class="ne"/><rect x="780" y="206" width="190" height="34" rx="5" class="ne"/>
+        <rect x="30"  y="244" width="190" height="34" rx="5" class="zp"/><rect x="280" y="244" width="190" height="34" rx="5" class="ne"/><rect x="530" y="244" width="190" height="34" rx="5" class="ne"/><rect x="780" y="244" width="190" height="34" rx="5" class="ne"/>
+        <rect x="30"  y="282" width="190" height="34" rx="5" class="zp"/><rect x="280" y="282" width="190" height="34" rx="5" class="ne"/><rect x="530" y="282" width="190" height="34" rx="5" class="ne"/><rect x="780" y="282" width="190" height="34" rx="5" class="ne"/>
+        <rect x="30"  y="320" width="190" height="34" rx="5" class="zp"/><rect x="280" y="320" width="190" height="34" rx="5" class="ne"/><rect x="530" y="320" width="190" height="34" rx="5" class="ne"/><rect x="780" y="320" width="190" height="34" rx="5" class="ne"/>
+      </g>
+      <g style="font-size:12px">
+        <text x="125" y="114" class="c">데이터 · 계정 권한</text><text x="375" y="114" class="c">데이터 · 계정 권한</text><text x="625" y="114" class="c">데이터 · 계정 권한</text><text x="875" y="114" class="c w">기능 설정만</text>
+        <text x="125" y="152" class="c">애플리케이션</text><text x="375" y="152" class="c">애플리케이션</text><text x="625" y="152" class="c">애플리케이션</text><text x="875" y="152" class="c w">애플리케이션</text>
+        <text x="125" y="190" class="c">WAS · DB 엔진</text><text x="375" y="190" class="c">WAS · DB 엔진</text><text x="625" y="190" class="c w">DB 엔진 · 패치</text><text x="875" y="190" class="c w">미들웨어</text>
+        <text x="125" y="228" class="c">OS 패치</text><text x="375" y="228" class="c">OS 패치</text><text x="625" y="228" class="c w">OS</text><text x="875" y="228" class="c w">OS</text>
+        <text x="125" y="266" class="c">가상화</text><text x="375" y="266" class="c w">가상화</text><text x="625" y="266" class="c w">가상화</text><text x="875" y="266" class="c w">가상화</text>
+        <text x="125" y="304" class="c">서버 · 스토리지 · 네트워크</text><text x="375" y="304" class="c w">하드웨어</text><text x="625" y="304" class="c w">하드웨어</text><text x="875" y="304" class="c w">하드웨어</text>
+        <text x="125" y="342" class="c">전력 · 냉방 · 건물</text><text x="375" y="342" class="c w">데이터센터</text><text x="625" y="342" class="c w">데이터센터</text><text x="875" y="342" class="c w">데이터센터</text>
+      </g>
+      <text x="500" y="374" class="c sm hot">어느 모델이든 데이터와 계정 권한은 끝까지 우리 책임이다</text>
+    </svg></div>
+    <figcaption>오른쪽으로 갈수록 초록(사업자 책임)이 위로 올라옵니다. 이 경계를 <b>책임 공유 모델</b>이라고 부릅니다. 클라우드 사고의 대부분은 맨 윗줄, 즉 우리 몫인 데이터 공개 설정과 계정 권한에서 납니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>IaaS · PaaS · SaaS</b>: 어디까지 빌리느냐의 차이. WAS를 VM에 직접 깔면 IaaS, 매니지드 DB나 매니지드 쿠버네티스는 PaaS, 메일·협업 도구는 SaaS입니다. 한 시스템이 셋을 섞어 쓰는 게 보통입니다.</li>
+    <li><b>리전과 가용 영역(AZ)</b>: 리전은 서울·도쿄 같은 지역, AZ는 리전 안에서 전력·네트워크가 분리된 데이터센터 묶음입니다. AZ 하나가 통째로 멈춰도 견디게 두 개 이상에 나눠 두는 것이 기본 설계입니다(12강).</li>
+    <li><b>API가 전부</b>: 콘솔 클릭도 결국 API 호출입니다. 그래서 모든 작업을 코드로(9강), 모든 호출을 기록으로(7강) 남길 수 있습니다.</li>
+    <li><b>탄력성과 종량제</b>: 필요할 때 늘리고 줄이며, 쓴 만큼 냅니다. 반대로 말하면 <b>꺼 두지 않은 것도 계속 과금</b>됩니다(11강).</li>
+    <li><b>가축 vs 애완동물</b>: 서버를 아껴 고쳐 쓰는(애완동물) 대신, 문제가 생기면 지우고 새로 찍어 내는(가축) 방식이 클라우드의 기본 태도입니다. 트랙 2의 컨테이너 사고방식과 같습니다.</li>
+  </ul>
+
+  <h3>온프렘과 한눈에</h3>
+  <div class="tw"><table class="map"><thead><tr><th>항목</th><th>온프렘</th><th>클라우드</th></tr></thead><tbody>
+    <tr><td>서버 확보</td><td>구매·입고·랙 설치, 수 주~수 개월</td><td>API 호출, 수 분</td></tr>
+    <tr><td>비용 구조</td><td>초기 투자(CAPEX) + 감가상각</td><td>사용량 과금(OPEX), 약정 할인</td></tr>
+    <tr><td>용량 계획</td><td>3~5년 피크를 예측해 미리 구매</td><td>필요할 때 늘리고 줄임</td></tr>
+    <tr><td>장애 범위</td><td>장비·랙·센터 단위</td><td>인스턴스·AZ·리전 단위</td></tr>
+    <tr><td>보안 경계</td><td>물리 망분리, 방화벽 장비</td><td>VPC, 보안 그룹, IAM(신원이 새 경계)</td></tr>
+    <tr><td>운영자의 일</td><td>장비·OS·미들웨어 전부</td><td>설계·권한·비용·자동화 비중 증가</td></tr>
+  </tbody></table></div>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘에서 가장 오래 걸리던 일은 기술이 아니라 <b>조달</b>이었습니다. 증설 품의, 장비 입고, IP 할당, 방화벽 신청까지 몇 주가 걸렸죠. 클라우드는 그 시간을 없애 주는 대신, 누구나 몇 분 만에 자원을 만들 수 있기 때문에 <b>통제</b>(권한, 태그, 비용 한도)를 처음부터 설계해야 합니다. 온프렘의 문지기가 사람이었다면, 클라우드의 문지기는 IAM 정책과 자동화입니다.</p>
+  </div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>클라우드로 가면 운영 인력이 필요 없어진다는 말은 절반만 맞습니다. 랙과 케이블은 사라지지만 <b>설계 실수의 비용이 커집니다</b>. 공개 설정 하나, 과한 권한 하나, 꺼 두지 않은 테스트 서버 하나가 바로 사고와 청구서가 됩니다. 이 트랙은 그 실수를 줄이는 데 초점을 둡니다.</p>
+  </div>
+
+  <h3>자주 나는 사고와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>사고</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>저장소 데이터가 외부에 노출</td><td>버킷 공개 설정, 우리 몫의 책임을 놓침</td><td>공개 접근 차단 설정, 계정 단위 정책</td></tr>
+    <tr><td>예상 밖 청구서</td><td>끄지 않은 자원, 데이터 전송료</td><td>예산 알림, 태그별 비용(11강)</td></tr>
+    <tr><td>AZ 장애로 서비스 중단</td><td>모든 자원을 AZ 하나에 둠</td><td>서브넷·인스턴스의 AZ 분산(3·12강)</td></tr>
+    <tr><td>누가 지웠는지 모름</td><td>감사 로그 미활성, 공용 계정</td><td>API 감사 로그(CloudTrail 등), 개인 계정(7강)</td></tr>
+  </tbody></table></div>
+</article>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+</body>
+</html>
