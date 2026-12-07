@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관측과 AIOps · Techbook</title>
+<meta name="description" content="메트릭·로그·추적, APM, SLO와 알림, 장애 대응, 이상 탐지와 자동 조치까지. 운영자를 위한 관측과 AIOps 교재.">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="https://siheon0411.github.io/techbook/apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="https://siheon0411.github.io/techbook/apple-touch-icon-precomposed.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#00a86b">
+<meta name="apple-mobile-web-app-title" content="Techbook">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-book="관측과 AIOps">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkg"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkh"/></marker>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="../index.html"><i></i>Techbook</a><a class="trk" href="#home">관측과 AIOps</a>
+  <span class="ver">트랙 4 · 2026.12 초판</span>
+</header>
+
+<div class="wrap">
+<aside class="side" aria-label="강의 목차"><nav id="nav"></nav></aside>
+<main>
+
+<!-- ============ 표지 ============ -->
+<article id="home">
+  <section class="cover">
+    <div>
+      <h1>관측과 AIOps</h1>
+      <p>서버 그래프를 지켜보던 모니터링에서, 요청 하나를 끝까지 따라가는 관측으로, 그리고 기계가 먼저 이상을 알아채고 원인을 좁혀 주는 AIOps까지. 장애 전화를 받는 운영자의 눈으로 정리했습니다.</p>
+    </div>
+    <dl>
+      <dt>11강</dt><dd>기초 → 신호 수집 → 운영 체계 → AIOps</dd>
+      <dt>강의마다</dt><dd>구조도, 기존 모니터링과 비교, 설정, 장애 확인표</dd>
+      <dt>선수 과목</dt><dd>트랙 1의 6·8·13·14강, 트랙 2의 0~5강</dd>
+    </dl>
+  </section>
+
+  <h3>읽는 법</h3>
+  <ul class="k">
+    <li>초록 상자 <b>“기존 모니터링과 비교”</b>는 강의마다 하나씩 있습니다. 서버 감시 도구(Zabbix·Nagios 류), WAS 관리 콘솔, 국내 APM으로 하던 일과 무엇이 같고 무엇이 달라졌는지를 짚습니다.</li>
+    <li>트랙 1의 13강(모니터링과 APM)과 14강(AIOps)이 이 트랙의 예고편입니다. 거기서 한 문단으로 넘어간 내용을 여기서 한 강씩 풉니다.</li>
+    <li>도구 이름(Prometheus, Loki, OpenTelemetry 등)은 예시입니다. 도구는 바뀌어도 “무엇을 재고, 어떻게 묶고, 언제 사람을 깨우나”는 그대로입니다.</li>
+  </ul>
+
+  <h3>목차</h3>
+  <div id="toc" class="toc"></div>
+</article>
+
+<!-- ============ 1강 ============ -->
+<article id="o1" data-num="1" data-part="1부 · 기초" data-short="관측성 기초" data-desc="모니터링과 관측성, 네 가지 신호, 골든 시그널·RED·USE">
+  <p class="part">1부 · 기초</p>
+  <h2><span class="num">1</span>관측성 기초: 무엇을 보아야 하나</h2>
+  <p class="lede">모니터링은 <b>미리 정한 질문</b>(CPU가 90%를 넘었나?)에 답하고, 관측성(observability)은 <b>미리 몰랐던 질문</b>(왜 이 고객의 결제만 느린가?)에 답할 수 있는 능력입니다. 그러려면 시스템이 밖으로 내보내는 신호가 충분하고, 서로 이어져 있어야 합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="애플리케이션이 메트릭, 로그, 추적, 프로파일 네 가지 신호를 내보내고, 공통 키인 서비스 이름과 추적 ID, 시간으로 서로 이어진다">
+      <rect x="20" y="40" width="200" height="250" rx="12" class="zg"/>
+      <text x="120" y="66" class="c bd">서비스 shop</text>
+      <rect x="40" y="84" width="160" height="40" rx="6" class="n"/><text x="120" y="109" class="c">WEB</text>
+      <rect x="40" y="134" width="160" height="40" rx="6" class="n"/><text x="120" y="159" class="c">WAS (JVM)</text>
+      <rect x="40" y="184" width="160" height="40" rx="6" class="n"/><text x="120" y="209" class="c">DB · 외부 API</text>
+      <text x="120" y="258" class="c sm">모든 신호에 같은 이름표</text>
+      <text x="120" y="276" class="c sm mo">service · env · trace_id</text>
+
+      <rect x="300" y="30" width="300" height="60" rx="8" class="ne"/><text x="316" y="55" class="w bd">메트릭</text><text x="316" y="76" class="w" style="font-size:12px">숫자의 시계열 · 싸고 빠름 · “얼마나”</text>
+      <rect x="300" y="100" width="300" height="60" rx="8" class="n"/><text x="316" y="125" class="bd">로그</text><text x="316" y="146" style="font-size:12px">사건 한 줄 · 자세함 · “무슨 일이”</text>
+      <rect x="300" y="170" width="300" height="60" rx="8" class="n"/><text x="316" y="195" class="bd">추적 (트레이스)</text><text x="316" y="216" style="font-size:12px">요청 한 건의 경로 · “어디서”</text>
+      <rect x="300" y="240" width="300" height="60" rx="8" class="zp"/><text x="316" y="265" class="bd">프로파일</text><text x="316" y="286" style="font-size:12px">코드 줄 단위 CPU·메모리 · “왜”</text>
+      <path d="M220 110C260 110 260 60 298 60" class="l"/><path d="M220 140C260 140 260 130 298 130" class="l"/><path d="M220 170C260 170 260 200 298 200" class="l"/><path d="M220 200C260 200 260 270 298 270" class="l"/>
+
+      <rect x="680" y="30" width="300" height="270" rx="12" class="zn"/>
+      <text x="700" y="58" class="bd">장애 때 읽는 순서</text>
+      <circle cx="712" cy="90" r="13" class="eb"/><text x="712" y="95" class="bn">1</text><text x="736" y="88">메트릭이 “에러율 상승”을 알림</text><text x="736" y="106" class="sm">언제부터, 어느 서비스</text>
+      <circle cx="712" cy="146" r="13" class="eb"/><text x="712" y="151" class="bn">2</text><text x="736" y="144">느린 요청의 추적을 연다</text><text x="736" y="162" class="sm">어느 구간이 오래 걸렸나</text>
+      <circle cx="712" cy="202" r="13" class="eb"/><text x="712" y="207" class="bn">3</text><text x="736" y="200">그 trace_id로 로그 검색</text><text x="736" y="218" class="sm">어떤 예외, 어떤 값</text>
+      <circle cx="712" cy="258" r="13" class="hb"/><text x="712" y="263" class="bn">4</text><text x="736" y="256">필요하면 프로파일·덤프</text><text x="736" y="274" class="sm">코드 어느 줄이 원인</text>
+      <path d="M600 160H676" class="lg"/>
+    </svg></div>
+    <figcaption>신호 네 가지가 따로 놀면 장애 때 화면 네 개를 오가며 시간을 맞춰 봐야 합니다. 공통 이름표(서비스 이름, 환경, 추적 ID)로 이어 두면 <b>메트릭 → 추적 → 로그</b>를 클릭 몇 번에 건너갈 수 있습니다. 이것이 관측성의 실체입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>네 가지 신호</b>: 메트릭(숫자, 집계), 로그(사건 기록), 추적(요청 경로), 프로파일(코드 수준 자원 사용). 앞의 셋을 흔히 “관측성의 세 기둥”이라 부르고, 최근 프로파일이 네 번째로 붙었습니다.</li>
+    <li><b>골든 시그널</b>: 지연(latency), 트래픽, 에러, 포화도(saturation). 사용자 쪽에서 보이는 증상이라 알림의 1순위입니다(트랙 1의 13강).</li>
+    <li><b>RED</b>: 요청을 처리하는 서비스용. Rate(초당 요청), Errors(에러 비율), Duration(응답시간 분포). WEB·WAS·API에 겁니다.</li>
+    <li><b>USE</b>: 자원용. Utilization(사용률), Saturation(대기열), Errors. CPU, 디스크, 커넥션 풀, 스레드 풀에 겁니다. 풀의 “대기 수”가 바로 Saturation입니다.</li>
+    <li><b>증상과 원인</b>: 알림은 증상(사용자가 겪는 것)에, 대시보드는 원인(CPU, GC, 풀)에. 원인 지표마다 알림을 걸면 하나의 장애가 수십 개 알림이 됩니다.</li>
+    <li><b>평균의 함정</b>: 평균 응답시간 0.3초 뒤에 5%의 사용자가 5초를 기다릴 수 있습니다. 응답시간은 p50·p95·p99 같은 <b>백분위</b>로 봅니다.</li>
+  </ul>
+
+  <h3>어디에 무엇을 거나</h3>
+  <div class="tw"><table class="map"><thead><tr><th>대상</th><th>방법</th><th>대표 지표</th></tr></thead><tbody>
+    <tr><td>사용자 여정 (로그인, 결제)</td><td>골든 시그널 · SLO(6강)</td><td>성공률, p95 응답시간</td></tr>
+    <tr><td>WEB · WAS · API</td><td>RED</td><td>초당 요청, 5xx 비율, 응답시간 분포</td></tr>
+    <tr><td>스레드 풀 · 커넥션 풀</td><td>USE</td><td>busy/max, 대기 수, 획득 실패</td></tr>
+    <tr><td>JVM</td><td>USE + 전용 지표</td><td>힙 사용 후 잔량, GC 시간 비율</td></tr>
+    <tr><td>노드 · 디스크 · 네트워크</td><td>USE</td><td>CPU, load, iowait, 디스크 여유, 재전송</td></tr>
+  </tbody></table></div>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>전통적인 서버 감시는 <b>장비 단위</b>였습니다. 서버마다 CPU·메모리·디스크·프로세스 살아 있음을 보고, WAS 콘솔에서 스레드 수를 봤죠. 서버가 고정이고 대수가 적을 때는 그걸로 충분했습니다. 컨테이너와 클라우드에서는 서버가 수시로 생기고 사라지고(트랙 2·3), 요청 하나가 서비스 열 개를 거칩니다. 그래서 관찰 단위가 <b>장비에서 서비스와 요청으로</b> 옮겨 갑니다. 국내 APM이 오래전부터 “트랜잭션 하나”를 중심에 둔 것이 사실 이 방향의 선구자입니다.</p>
+  </div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>관측성 도입의 첫 번째 일은 도구 설치가 아니라 <b>이름표 통일</b>입니다. 서비스 이름이 메트릭에선 <code>shop-api</code>, 로그에선 <code>SHOP</code>, APM에선 <code>shop_was01</code>이면 아무것도 이어지지 않습니다. 서비스·환경·버전 이름 규칙 한 장을 먼저 정하세요.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>그래프는 다 정상인데 고객은 느리다고 함</td><td>평균만 봄, 일부 요청만 느림</td><td>p95·p99, 사용자·URL별 분포</td></tr>
+    <tr><td>장애 때 화면을 오가며 시간 맞추기</td><td>신호 사이 공통 키 없음</td><td>trace_id가 로그에 찍히는지, 이름 규칙</td></tr>
+    <tr><td>알림은 많은데 정작 장애는 고객이 먼저 앎</td><td>원인 지표에만 알림, 증상 알림 없음</td><td>골든 시그널 알림 여부(6강)</td></tr>
+  </tbody></table></div>
+</article>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+</body>
+</html>
