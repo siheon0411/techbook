@@ -473,6 +473,99 @@ service:
     <tr><td>APM 도입 후 전체 응답시간 증가</td><td>에이전트 수집 범위 과다</td><td>프로파일 깊이, 바인드 수집 설정</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 6강 ============ -->
+<article id="o6" data-num="6" data-part="3부 · 운영 체계" data-short="SLO와 알림 설계" data-desc="SLI·SLO·에러 버짓, 소진율 알림, 라우팅과 알림 피로">
+  <p class="part">3부 · 운영 체계</p>
+  <h2><span class="num">6</span>SLO와 알림 설계</h2>
+  <p class="lede">“CPU 80% 넘으면 문자”로는 진짜 장애를 놓치고 가짜 장애에 시달립니다. SLO는 <b>사용자 기준의 목표</b>(30일 동안 주문 요청의 99.9%가 2초 안에 성공)를 정하고, 그 목표를 얼마나 빨리 까먹고 있는지로 사람을 깨우는 방식입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="30일 에러 버짓이 시간에 따라 줄어드는 그래프. 평소에는 천천히 줄고 장애 때 급격히 줄며, 빠른 소진은 즉시 호출, 느린 소진은 업무 시간 티켓으로 처리한다">
+      <text x="20" y="28" class="bd">SLO 99.9% · 30일 → 에러 버짓 0.1% = 약 43분어치 실패 허용</text>
+      <path d="M80 270H620" class="ld"/><path d="M80 270V50" class="ld"/>
+      <text x="74" y="62" class="e sm">100%</text><text x="74" y="274" class="e sm">0</text><text x="80" y="292" class="sm">1일</text><text x="620" y="292" class="e sm">30일</text>
+      <text x="350" y="292" class="c sm">남은 에러 버짓</text>
+      <path d="M80 60L200 78L230 80L250 160L380 180L500 205L620 225" class="lg" style="marker-end:none"/>
+      <path d="M80 60L620 270" class="ld"/>
+      <text x="560" y="248" class="sm e">고르게 쓰면 이 선</text>
+      <rect x="226" y="70" width="30" height="96" rx="4" class="zp" style="opacity:.6"/>
+      <text x="262" y="112" class="hot sm">장애: 1시간 만에</text><text x="262" y="128" class="hot sm">버짓 35% 소진</text>
+      <rect x="660" y="40" width="320" height="110" rx="12" class="zp"/>
+      <text x="676" y="66" class="bd">빠른 소진 → 지금 사람 호출</text>
+      <text x="676" y="90" style="font-size:12.5px">1시간 소진율 &gt; 14.4 그리고</text>
+      <text x="676" y="110" style="font-size:12.5px">5분 소진율 &gt; 14.4</text>
+      <text x="676" y="134" class="sm">이 속도면 이틀 안에 30일치를 다 씀</text>
+      <rect x="660" y="166" width="320" height="110" rx="12" class="zg"/>
+      <text x="676" y="192" class="bd">느린 소진 → 업무 시간 티켓</text>
+      <text x="676" y="216" style="font-size:12.5px">6시간 소진율 &gt; 1 그리고</text>
+      <text x="676" y="236" style="font-size:12.5px">30분 소진율 &gt; 1</text>
+      <text x="676" y="260" class="sm">이대로면 월말에 목표 미달</text>
+      <text x="820" y="300" class="c sm">숫자는 구글 SRE 워크북의 예시값</text>
+    </svg></div>
+    <figcaption>소진율(burn rate)은 “버짓을 고르게 쓰는 속도의 몇 배로 쓰고 있나”입니다. 소진율 1이면 딱 30일에 다 쓰고, 14.4면 약 이틀 만에 다 씁니다. 긴 창과 짧은 창을 함께 보면, 이미 끝난 장애로 계속 울리거나 순간 튐에 깨는 일이 줄어듭니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>SLI</b>: 측정값. “좋은 요청 수 ÷ 전체 요청 수”. 좋은 요청의 정의(5xx 아님 그리고 2초 이내)를 문장으로 합의합니다.</li>
+    <li><b>SLO</b>: 목표. 99.9%처럼 100% 미만으로 잡습니다. 100%는 배포도 변경도 못 하게 만드는 목표입니다.</li>
+    <li><b>SLA</b>: 고객과의 계약(위반 시 보상). 보통 SLO보다 느슨하게 둡니다. 운영자가 매일 보는 건 SLO입니다.</li>
+    <li><b>에러 버짓</b>: 1 − SLO. 버짓이 남아 있으면 배포와 실험을 하고, 다 쓰면 안정화에 집중한다는 <b>합의의 도구</b>입니다.</li>
+    <li><b>좋은 알림의 조건</b>: 사용자 영향이 있고, 지금 사람이 해야 할 일이 있고, 그 일이 런북에 있다. 셋 중 하나라도 아니면 알림이 아니라 대시보드나 티켓입니다.</li>
+    <li><b>Alertmanager</b>: 같은 장애의 알림을 묶고(group), 상위 장애가 나면 하위 알림을 누르고(inhibit), 점검 시간엔 조용히(silence), 심각도별로 메신저·전화로 나눕니다(route).</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>전통적인 감시는 <b>자원 임계치</b> 중심이었습니다. CPU 80%, 디스크 90%, 프로세스 다운. 서버가 고정되어 있고 서비스와 서버가 1:1일 때는 이게 곧 서비스 상태였죠. 지금은 Pod 하나가 죽어도 사용자는 모르고(트랙 2), 반대로 모든 서버가 멀쩡한데 외부 결제 API 때문에 주문이 실패하기도 합니다. 그래서 알림의 기준이 <b>장비의 상태에서 사용자의 경험으로</b> 옮겨 갑니다. 디스크 90% 같은 알림은 없애는 게 아니라 “업무 시간 티켓”으로 등급을 내립니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">소진율 알림 (Prometheus 규칙, 요지)</div><pre>groups:
+- name: slo-order
+  rules:
+  - record: slo:order_error_ratio:rate5m
+    expr: |
+      sum(rate(http_server_requests_seconds_count{uri="/order",status=~"5.."}[5m]))
+      / sum(rate(http_server_requests_seconds_count{uri="/order"}[5m]))
+  - record: slo:order_error_ratio:rate1h
+    expr: |
+      sum(rate(http_server_requests_seconds_count{uri="/order",status=~"5.."}[1h]))
+      / sum(rate(http_server_requests_seconds_count{uri="/order"}[1h]))
+  - alert: OrderSLOFastBurn
+    expr: |
+      slo:order_error_ratio:rate1h &gt; (14.4 * 0.001)
+      and slo:order_error_ratio:rate5m &gt; (14.4 * 0.001)
+    labels: { severity: page }
+    annotations:
+      runbook: "https://wiki.example/runbook/order-errors"</pre></div>
+
+  <div class="code"><div class="cap">alertmanager.yml — 묶기, 억제, 라우팅 (요지)</div><pre>route:
+  group_by: [service, alertname]
+  group_wait: 30s
+  repeat_interval: 4h
+  receiver: chat-ticket
+  routes:
+    - matchers: [severity="page"]
+      receiver: oncall-phone
+inhibit_rules:
+  - source_matchers: [alertname="DatabaseDown"]
+    target_matchers: [severity="warning"]
+    equal: [env]</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>알림 정리는 한 번에 안 됩니다. 한 달 동안 울린 알림을 표로 뽑아 <b>“이 알림에 사람이 실제로 뭘 했나”</b>를 한 줄씩 적어 보세요. “아무것도 안 함”이 절반을 넘는 게 보통입니다. 그 알림들은 지우거나, 티켓으로 내리거나, 자동 조치(10강)로 바꿉니다. 새벽 호출이 줄어야 진짜 호출에 사람이 반응합니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>장애 하나에 알림 수십 개</td><td>원인 지표마다 알림, 묶기 없음</td><td>group_by, inhibit 규칙, 증상 알림 위주</td></tr>
+    <tr><td>알림이 왔는데 할 일을 모름</td><td>런북 없음</td><td>알림마다 runbook 링크 필수화</td></tr>
+    <tr><td>트래픽 적은 새벽에 오탐</td><td>요청 몇 건 실패가 큰 비율로 계산</td><td>최소 요청 수 조건, 긴 창</td></tr>
+    <tr><td>장애가 끝났는데 계속 울림</td><td>긴 창만 사용</td><td>짧은 창과 and 조건</td></tr>
+    <tr><td>SLO 회의가 형식적</td><td>버짓 소진 시 행동 합의 없음</td><td>버짓 정책(배포 동결 등) 문서화</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
