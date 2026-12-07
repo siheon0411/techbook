@@ -836,6 +836,79 @@ provider "aws" {
     <tr><td>약정을 샀는데 절감이 안 보임</td><td>약정과 실제 사용 인스턴스 불일치</td><td>약정 활용률 보고서</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 12강 ============ -->
+<article id="c12" data-num="12" data-part="5부 · 운영" data-short="가용성과 재해 복구" data-desc="멀티 AZ, 멀티 리전, RTO·RPO에 따른 DR 전략">
+  <p class="part">5부 · 운영</p>
+  <h2><span class="num">12</span>가용성과 재해 복구</h2>
+  <p class="lede">가용성 설계는 “무엇이 죽어도 버틸 것인가”를 정하는 일입니다. 서버 하나, AZ 하나, 리전 하나. 범위가 넓어질수록 비용과 복잡도가 커지므로, 서비스마다 <b>얼마나 빨리(RTO), 얼마나 적은 데이터 손실로(RPO)</b> 돌아와야 하는지부터 정합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="재해 복구 전략 네 가지: 백업 복구, 파일럿 라이트, 웜 스탠바이, 액티브-액티브. 오른쪽으로 갈수록 복구 시간이 짧아지고 비용이 커진다">
+      <path d="M20 260H980" class="l"/><text x="980" y="284" class="e sm">비용 · 복잡도 ↑</text>
+      <text x="20" y="284" class="sm">복구 시간 김</text>
+      <g>
+        <rect x="20" y="150" width="220" height="100" rx="10" class="zn"/>
+        <text x="36" y="176" class="bd">백업 · 복구</text>
+        <text x="36" y="200" class="sm">다른 리전에 백업만</text>
+        <text x="36" y="222" class="sm mo">RTO 수 시간~하루</text>
+        <text x="36" y="240" class="sm mo">RPO 백업 주기</text>
+      </g>
+      <g>
+        <rect x="260" y="110" width="220" height="140" rx="10" class="zg"/>
+        <text x="276" y="136" class="bd">파일럿 라이트</text>
+        <text x="276" y="160" class="sm">DB 복제만 켜 두고</text>
+        <text x="276" y="180" class="sm">서버는 코드로 즉시 생성</text>
+        <text x="276" y="212" class="sm mo">RTO 수십 분~수 시간</text>
+        <text x="276" y="230" class="sm mo">RPO 분 단위</text>
+      </g>
+      <g>
+        <rect x="500" y="70" width="220" height="180" rx="10" class="zg"/>
+        <text x="516" y="96" class="bd">웜 스탠바이</text>
+        <text x="516" y="120" class="sm">작은 규모로 상시 가동</text>
+        <text x="516" y="140" class="sm">재해 시 확장 + DNS 전환</text>
+        <text x="516" y="172" class="sm mo">RTO 수 분~수십 분</text>
+        <text x="516" y="190" class="sm mo">RPO 초~분</text>
+      </g>
+      <g>
+        <rect x="740" y="30" width="240" height="220" rx="10" class="ne"/>
+        <text x="756" y="56" class="bd w">액티브 · 액티브</text>
+        <text x="756" y="80" class="w" style="font-size:11.5px">두 리전이 동시에 서비스</text>
+        <text x="756" y="100" class="w" style="font-size:11.5px">데이터 정합성이 가장 어려움</text>
+        <text x="756" y="132" class="w mo" style="font-size:11.5px">RTO 거의 0</text>
+        <text x="756" y="150" class="w mo" style="font-size:11.5px">RPO 거의 0 (설계에 따라)</text>
+      </g>
+      <text x="130" y="134" class="c sm">대부분의 내부 시스템</text>
+      <text x="860" y="20" class="c sm">결제·핵심 대외 서비스</text>
+    </svg></div>
+    <figcaption>RTO는 “서비스가 멈춰 있어도 되는 최대 시간”, RPO는 “잃어도 되는 최대 데이터(시간으로 표현)”입니다. 모든 시스템을 오른쪽으로 만들 필요는 없습니다. 서비스 등급을 나눠 각자 맞는 칸을 고릅니다. 그리고 그 전에 멀티 AZ(같은 리전 안 이중화)는 거의 모든 운영 시스템의 기본입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>멀티 AZ가 기본</b>: LB·WAS·DB를 두 개 이상의 AZ에 나눕니다. 가장 흔한 장애(서버·랙·센터 하나)를 큰 비용 없이 견딥니다(3·5·6강).</li>
+    <li><b>멀티 리전은 선택</b>: 리전 전체 장애는 드물지만 영향이 큽니다. 리전 간 데이터 복제는 비동기라 RPO가 0이 되기 어렵고, 전송료와 운영 복잡도가 붙습니다.</li>
+    <li><b>정적 안정성</b>: 장애 중에 “새로 만들어야” 복구되는 설계는 위험합니다. 장애 시 모두가 동시에 같은 자원을 만들려 해서 용량이 모자랄 수 있습니다. 필요한 만큼은 미리 떠 있게 하는 것이 안전합니다.</li>
+    <li><b>의존성 점검</b>: 내 서비스는 멀티 리전인데 인증, DNS, 외부 결제 연동이 한 곳에 묶여 있으면 의미가 없습니다. 의존 관계도(10강)를 놓고 단일 장애점을 찾습니다.</li>
+    <li><b>훈련</b>: DR은 실제로 전환해 봐야 압니다. 연 1~2회 전환 훈련, 그리고 평소에는 AZ 하나를 끊어 보는 게임 데이(장애 주입)를 합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘의 DR은 대개 <b>“주 센터 + 원격 DR 센터”</b> 한 가지였고, 원격 센터 장비는 1년에 한 번 훈련 때만 켜지는 비싼 보험이었습니다. 클라우드에서는 같은 목표를 네 가지 비용 수준으로 고를 수 있고, 특히 파일럿 라이트처럼 <b>평소엔 거의 비용 없이 코드로 대기</b>하는 방식이 가능해졌습니다. 다만 금융권처럼 DR 센터 요건이 규정에 있는 곳은 클라우드 리전 구성이 그 요건을 어떻게 만족하는지 따로 정리해야 합니다(13강).</p>
+  </div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>DR 문서에서 가장 자주 틀리는 것은 숫자가 아니라 <b>“누가 전환 버튼을 누르나”</b>입니다. 판단 기준(어느 정도 장애가 몇 분 지속되면), 결정권자, 연락망, 되돌리는 절차가 한 장에 있어야 합니다. 그리고 DB를 전환한 뒤 원래 리전으로 돌아오는 “복귀”가 전환보다 어렵다는 것도 계획에 넣으세요.</p>
+  </div>
+
+  <h3>자주 나는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>문제</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>AZ 하나 장애에 서비스 전체 중단</td><td>DB·NAT·LB 대상이 한 AZ에만</td><td>자원별 AZ 분포</td></tr>
+    <tr><td>DR 전환했는데 앱이 안 뜸</td><td>설정·비밀·이미지가 DR 리전에 없음</td><td>리전별 이미지·비밀 복제, 훈련 기록</td></tr>
+    <tr><td>전환 후 데이터 일부 유실</td><td>비동기 복제 지연</td><td>복제 지연 지표, RPO 합의</td></tr>
+    <tr><td>DNS 전환이 늦게 반영</td><td>긴 TTL</td><td>DR 대상 레코드 TTL(4강)</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
