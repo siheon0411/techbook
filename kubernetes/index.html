@@ -1078,6 +1078,88 @@ kubectl get pods -A --field-selector=status.phase=Failed | grep Evicted   # 축�
     <tr><td>WAS 전부가 한 노드에 몰림</td><td>분산 규칙 없음</td><td>topologySpreadConstraints, anti-affinity</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 12강 ============ -->
+<article id="k12" data-num="12" data-part="5부 · 자원과 배포" data-short="스케일링" data-desc="HPA, VPA, 노드 오토스케일링, 그리고 DB가 먼저 터지는 이유">
+  <p class="part">5부 · 자원과 배포</p>
+  <h2><span class="num">12</span>스케일링: HPA와 노드 오토스케일링</h2>
+  <p class="lede">쿠버네티스의 자동 확장은 두 층입니다. 부하가 늘면 <b>HPA가 Pod를 늘리고</b>, 늘린 Pod를 놓을 자리가 없으면 <b>노드 오토스케일러가 노드를 늘립니다</b>. 편리하지만, 앞단이 자동으로 늘어날수록 늘지 않는 뒷단(DB)이 먼저 무너진다는 걸 함께 기억해야 합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="지표가 오르면 HPA가 replicas를 늘리고, 자리가 없어 Pending이 생기면 노드 오토스케일러가 노드를 추가한다. 늘어난 Pod 수만큼 DB 연결도 늘어난다">
+      <rect x="20" y="40" width="170" height="70" rx="8" class="n"/><text x="105" y="68" class="c bd">지표</text><text x="105" y="90" class="c sm">CPU 80% · 요청 수</text>
+      <path d="M190 75H238" class="l"/>
+      <rect x="240" y="40" width="170" height="70" rx="8" class="ne"/><text x="325" y="68" class="c bd w">HPA</text><text x="325" y="90" class="c w" style="font-size:11.5px">replicas 4 → 8</text>
+      <path d="M410 75H458" class="l"/>
+      <rect x="460" y="20" width="280" height="110" rx="10" class="zn"/>
+      <text x="476" y="42" class="sm">Pod</text>
+      <rect x="476" y="52" width="46" height="26" rx="4" class="ne"/><rect x="528" y="52" width="46" height="26" rx="4" class="ne"/><rect x="580" y="52" width="46" height="26" rx="4" class="ne"/><rect x="632" y="52" width="46" height="26" rx="4" class="ne"/>
+      <rect x="476" y="88" width="46" height="26" rx="4" class="ne"/><rect x="528" y="88" width="46" height="26" rx="4" class="ne"/>
+      <rect x="580" y="88" width="46" height="26" rx="4" class="zp"/><rect x="632" y="88" width="46" height="26" rx="4" class="zp"/>
+      <text x="686" y="106" class="sm hot">Pending</text>
+      <path d="M600 130V168" class="l"/>
+      <rect x="460" y="170" width="280" height="56" rx="8" class="n"/><text x="600" y="194" class="c bd">노드 오토스케일러</text><text x="600" y="214" class="c sm">Cluster Autoscaler · Karpenter</text>
+      <path d="M740 198H788" class="l"/>
+      <rect x="790" y="170" width="190" height="56" rx="8" class="zg"/><text x="885" y="203" class="c">새 노드 (수 분)</text>
+      <rect x="790" y="40" width="190" height="80" rx="8" class="zp"/><text x="885" y="68" class="c bd">DB</text><text x="885" y="88" class="c sm">연결 = Pod 수 × 풀</text><text x="885" y="106" class="c sm hot">4×30=120 → 8×30=240</text>
+      <path d="M740 75H788" class="lh"/>
+      <text x="20" y="264" class="sm">Pod는 수십 초, 노드는 수 분이 걸린다. 갑작스런 피크는 자동 확장보다 빠를 수 있다.</text>
+    </svg></div>
+    <figcaption>Pod 수가 두 배가 되면 DB 연결도 두 배가 됩니다. HPA의 최대 replicas는 “부하가 몰려도 DB가 버틸 수 있는 Pod 수”로 정해야 합니다. 트랙 1의 4강 계산을 여기서 다시 합니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>HPA</b>: 지표의 목표치(예: CPU가 requests의 70%)를 두고, 현재 값에 비례해 replicas를 조정합니다. 기본으로 늘릴 때는 빠르게, 줄일 때는 5분 정도 지켜본 뒤 천천히 줄입니다(<code>behavior</code>로 조정).</li>
+    <li><b>CPU 기준의 함정</b>: WAS는 DB를 기다리느라 CPU는 낮은데 응답이 느린 경우가 많습니다(트랙 1의 4강). 이럴 때 CPU 기준 HPA는 늘지 않거나, 늘어도 소용이 없습니다. 초당 요청 수나 처리 중 요청 수 같은 앱 지표를 쓰려면 Prometheus 어댑터나 KEDA를 붙입니다.</li>
+    <li><b>VPA</b>: Pod 수 대신 requests 크기를 조정합니다. 같은 지표로 HPA와 동시에 쓰면 서로 싸우므로, 보통 권고 모드로 “적정 requests”를 알아내는 데 씁니다.</li>
+    <li><b>노드 오토스케일링</b>: Pending Pod가 생기면 노드를 추가하고, 한참 비어 있는 노드는 Pod를 옮긴 뒤 제거합니다. Cluster Autoscaler(노드 그룹 단위), Karpenter(Pod에 맞는 인스턴스를 골라 생성)가 대표적입니다.</li>
+    <li><b>PodDisruptionBudget</b>: 노드 축소·업그레이드로 Pod를 내보낼 때 “최소 몇 개는 남겨라”를 지키게 합니다. 이게 없으면 노드 정리 중에 WAS가 한꺼번에 빠질 수 있습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>예전에는 연말 이벤트 전에 VM을 미리 만들고, WAS를 깔고, WEB 설정에 추가하는 <b>증설 작업</b>을 며칠 전부터 준비했습니다. HPA는 그 일을 몇십 초로 줄입니다. 하지만 미리 준비하는 지혜는 여전히 필요합니다. 오전 9시 정각에 몰리는 이벤트라면 자동 확장이 따라오기 전에 터질 수 있으니, 그 시각 전에 <code>minReplicas</code>를 올려 두는 “예약 증설”을 같이 씁니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">HPA + PodDisruptionBudget</div><pre>apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: shop }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: shop }
+  minReplicas: 4
+  maxReplicas: 10                 # DB가 받을 수 있는 연결 수로 역산: 10 × 30 = 300
+  metrics:
+  - type: Resource
+    resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 600
+      policies: [{ type: Pods, value: 1, periodSeconds: 120 }]   # 2분에 하나씩만 줄임
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: shop }
+spec:
+  minAvailable: 3
+  selector: { matchLabels: { app: shop } }</pre></div>
+  <div class="code"><div class="cap">점검</div><pre>kubectl get hpa shop -w                 # 현재 지표, 목표, replicas
+kubectl describe hpa shop               # 왜 늘었나/안 늘었나 (Events, Conditions)
+kubectl get pdb -A</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>HPA가 “unknown”을 보이며 아무것도 안 한다면 대개 <b>requests가 없거나 metrics-server가 없는 것</b>입니다. CPU 사용률은 requests 대비 비율이라 requests가 없으면 계산이 안 됩니다. 그리고 막 뜬 JVM은 JIT 컴파일 때문에 처음 1~2분 CPU가 높습니다. 이걸 부하로 착각해 HPA가 또 늘리는 연쇄를 막으려면 늘리기에도 안정화 시간을 조금 둡니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>HPA 지표가 unknown</td><td>requests 없음, metrics-server 없음</td><td><code>describe hpa</code>, <code>kubectl top</code> 동작 여부</td></tr>
+    <tr><td>부하가 높은데 안 늘어남</td><td>CPU 기준인데 병목은 DB 대기</td><td>앱 지표 기반 HPA 검토, 트랙 1의 4강</td></tr>
+    <tr><td>늘었다 줄었다 반복(플래핑)</td><td>안정화 시간 부족, 기동 직후 CPU</td><td><code>behavior</code> 설정</td></tr>
+    <tr><td>확장 직후 DB 연결 에러</td><td>maxReplicas × 풀 > DB 한도</td><td>DB 세션 수, maxReplicas 역산</td></tr>
+    <tr><td>노드 정리 중 서비스 중단</td><td>PDB 없음</td><td>PDB 설정, 노드 drain 기록</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
