@@ -552,6 +552,79 @@ aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,Attribut
     <tr><td>퇴사자가 여전히 접근</td><td>개별 IAM 사용자·키 잔존</td><td>SSO 일원화, 장기 키 목록</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 8강 ============ -->
+<article id="c8" data-num="8" data-part="4부 · 권한과 플랫폼" data-short="매니지드 쿠버네티스" data-desc="EKS·AKS·GKE: 사업자가 맡는 것과 우리가 맡는 것, 클라우드와의 연결">
+  <p class="part">4부 · 권한과 플랫폼</p>
+  <h2><span class="num">8</span>매니지드 쿠버네티스</h2>
+  <p class="lede">트랙 2에서 배운 쿠버네티스를 클라우드 위에 올리면, <b>컨트롤 플레인은 사업자가 운영</b>하고 우리는 노드와 앱에 집중합니다. 그리고 쿠버네티스의 추상 객체들이 클라우드의 실제 자원(로드밸런서, 디스크, IAM)과 연결됩니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="매니지드 쿠버네티스에서 컨트롤 플레인은 사업자 영역, 노드 그룹은 고객 VPC에 있고, Service는 클라우드 로드밸런서로, PVC는 클라우드 디스크로, ServiceAccount는 IAM 역할로 연결된다">
+      <rect x="20" y="20" width="300" height="140" rx="12" class="ne"/>
+      <text x="36" y="46" class="bd w">사업자가 운영</text>
+      <text x="36" y="76" class="w" style="font-size:12.5px">API 서버 · etcd · 스케줄러</text>
+      <text x="36" y="100" class="w" style="font-size:12.5px">여러 AZ 이중화, 패치, 백업</text>
+      <text x="36" y="124" class="w" style="font-size:12.5px">버전 업그레이드는 우리가 실행</text>
+      <rect x="20" y="180" width="300" height="120" rx="12" class="zp"/>
+      <text x="36" y="206" class="bd">우리가 운영</text>
+      <text x="36" y="232" class="sm">노드 그룹(또는 자동 노드)</text>
+      <text x="36" y="254" class="sm">애드온 버전, 앱, 권한, 비용</text>
+      <text x="36" y="276" class="sm">노드 업그레이드와 교체</text>
+
+      <text x="360" y="40" class="bd">쿠버네티스 객체</text>
+      <text x="700" y="40" class="bd">클라우드 자원</text>
+      <rect x="360" y="56" width="260" height="44" rx="7" class="n"/><text x="490" y="83" class="c">Service type=LoadBalancer · Ingress</text>
+      <rect x="700" y="56" width="280" height="44" rx="7" class="zg"/><text x="840" y="83" class="c">클라우드 L4 · L7 로드밸런서</text>
+      <rect x="360" y="116" width="260" height="44" rx="7" class="n"/><text x="490" y="143" class="c">PVC · StorageClass</text>
+      <rect x="700" y="116" width="280" height="44" rx="7" class="zg"/><text x="840" y="143" class="c">블록·파일 디스크 (CSI)</text>
+      <rect x="360" y="176" width="260" height="44" rx="7" class="n"/><text x="490" y="203" class="c">ServiceAccount</text>
+      <rect x="700" y="176" width="280" height="44" rx="7" class="zg"/><text x="840" y="203" class="c">IAM 역할 (워크로드 신원)</text>
+      <rect x="360" y="236" width="260" height="44" rx="7" class="n"/><text x="490" y="263" class="c">Pending Pod</text>
+      <rect x="700" y="236" width="280" height="44" rx="7" class="zg"/><text x="840" y="263" class="c">노드 자동 추가 (오토스케일러)</text>
+      <path d="M620 78H698" class="lg"/><path d="M620 138H698" class="lg"/><path d="M620 198H698" class="lg"/><path d="M620 258H698" class="lg"/>
+    </svg></div>
+    <figcaption>오른쪽 열이 생기는 순간 비용이 붙습니다. Service 하나를 LoadBalancer 타입으로 만들 때마다 클라우드 LB가 하나씩 생기는 식이죠. 그래서 보통은 Ingress·Gateway 하나 뒤에 여러 서비스를 묶습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>책임 경계</b>: 컨트롤 플레인의 가용성·패치는 사업자, 버전 업그레이드 실행·노드·애드온·앱은 우리 몫입니다. 지원 기간이 끝난 버전은 유료 연장 지원이 되거나 자동 업그레이드되므로 일정 관리가 필요합니다(트랙 2의 14강).</li>
+    <li><b>노드 방식</b>: 직접 관리하는 노드 그룹, 사업자가 관리하는 노드 그룹, 노드 없이 Pod 단위로 실행하는 방식(Fargate, GKE Autopilot 등). 뒤로 갈수록 관리는 줄고 제약은 늘어납니다.</li>
+    <li><b>네트워크</b>: 많은 매니지드 쿠버네티스는 Pod에 VPC IP를 직접 줍니다. 그래서 VPC 서브넷 대역이 Pod 수만큼 필요합니다(3강의 CIDR 설계).</li>
+    <li><b>LB 컨트롤러</b>: Ingress·Gateway·Service를 보고 클라우드 LB를 만들어 주는 컨트롤러(AWS Load Balancer Controller 등). 트랙 2의 7강 객체가 여기서 실제 장비가 됩니다.</li>
+    <li><b>국내 환경</b>: 국내 CSP도 매니지드 쿠버네티스를 제공하고, 공공 영역은 CSAP 인증 받은 서비스 안에서 고릅니다(13강).</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘 쿠버네티스(직접 구축이나 OpenShift)에서는 컨트롤 플레인 이중화, etcd 백업, 인증서 갱신, 그리고 LB·스토리지 연동을 모두 직접 해야 했습니다. 특히 <b>Service type=LoadBalancer가 온프렘에선 그냥은 동작하지 않아</b> MetalLB 같은 별도 구성이 필요했죠. 매니지드는 이 부분을 거의 없애 줍니다. 반대로 온프렘에선 신경 쓰지 않던 IP 대역 소진, LB 개수당 비용, 노드 종류 선택이 새 과제가 됩니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Pod에 IAM 역할 연결 (EKS Pod Identity 예, 개념)</div><pre># 1) 클러스터 쪽: ServiceAccount
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: shop, namespace: shop-prod }
+
+# 2) 클라우드 쪽: 역할과 연결 (CLI)
+aws eks create-pod-identity-association --cluster-name prod \
+  --namespace shop-prod --service-account shop \
+  --role-arn arn:aws:iam::123456789012:role/shop-s3-uploads
+
+# 3) Deployment에서 serviceAccountName: shop → 앱은 키 없이 S3 사용</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>매니지드 쿠버네티스의 비용은 컨트롤 플레인 시간당 요금보다 <b>노드, LB, NAT, 로그 수집</b>에서 훨씬 크게 나옵니다. 클러스터를 환경마다, 팀마다 여러 개 만들기 시작하면 이 고정비가 빠르게 쌓입니다. 클러스터 수는 보수적으로, 네임스페이스로 나눌 수 있는 건 네임스페이스로 나누는 것이 출발점입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>Pod가 IP를 못 받아 Pending</td><td>서브넷 IP 소진</td><td>서브넷 남은 IP, 노드당 최대 Pod 수</td></tr>
+    <tr><td>Ingress를 만들었는데 LB가 안 생김</td><td>LB 컨트롤러 미설치·권한 부족</td><td>컨트롤러 로그, 서브넷 태그</td></tr>
+    <tr><td>Pod에서 클라우드 API AccessDenied</td><td>워크로드 신원 미연결</td><td>7강, ServiceAccount 연결</td></tr>
+    <tr><td>클러스터가 갑자기 버전 업그레이드됨</td><td>지원 종료 버전 자동 업그레이드</td><td>버전 지원 일정, 사전 업그레이드 계획</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
