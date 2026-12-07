@@ -191,6 +191,88 @@
     <p>처음 클라우드를 열면 서비스가 수백 개라 압도됩니다. 실제 웹 서비스 운영에 쓰는 것은 대개 <b>VPC, 가상 서버, 로드밸런서, 오브젝트 저장소, 매니지드 DB, IAM, 모니터링</b> 일곱 가지 안팎입니다. 이 일곱 개를 먼저 손에 익히고 나머지는 필요할 때 찾아보세요.</p>
   </div>
 </article>
+
+<!-- ============ 3강 ============ -->
+<article id="c3" data-num="3" data-part="2부 · 네트워크" data-short="네트워크 1: VPC" data-desc="VPC, 서브넷, 라우팅, NAT, 보안 그룹: DMZ를 클라우드로 옮기면">
+  <p class="part">2부 · 네트워크</p>
+  <h2><span class="num">3</span>네트워크 1: VPC와 보안 그룹</h2>
+  <p class="lede">VPC는 클라우드 안에 만드는 <b>나만의 사설망</b>입니다. 트랙 1의 1강에서 그린 “인터넷 / DMZ / 내부망” 구조를 그대로 옮길 수 있고, 방화벽 장비는 서브넷 라우팅과 보안 그룹이라는 설정으로 바뀝니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 400" role="img" aria-label="VPC 안에 두 가용 영역, 각각 퍼블릭 서브넷에 로드밸런서와 NAT, 프라이빗 서브넷에 WAS, 데이터 서브넷에 DB. 인터넷 게이트웨이로 들어오고 NAT로 나간다">
+      <rect x="20" y="150" width="110" height="56" rx="8" class="n"/><text x="75" y="183" class="c bd">인터넷</text>
+      <rect x="150" y="20" width="830" height="370" rx="14" class="zn"/>
+      <text x="166" y="44" class="bd">VPC  10.0.0.0/16</text>
+      <rect x="160" y="160" width="70" height="40" rx="6" class="ne"/><text x="195" y="185" class="c w" style="font-size:12px">IGW</text>
+      <path d="M130 178H158" class="l b2" style="marker-start:url(#ar)"/>
+
+      <text x="560" y="44" class="c sm">AZ a</text><text x="840" y="44" class="c sm">AZ c</text>
+      <rect x="250" y="56" width="720" height="92" rx="10" class="zp"/>
+      <text x="266" y="78" class="bd">퍼블릭 서브넷</text><text x="266" y="98" class="sm">0.0.0.0/0 → IGW</text><text x="266" y="118" class="sm">= DMZ</text>
+      <rect x="440" y="80" width="230" height="50" rx="8" class="n"/><text x="555" y="110" class="c">로드밸런서 · NAT</text>
+      <rect x="720" y="80" width="230" height="50" rx="8" class="n"/><text x="835" y="110" class="c">로드밸런서 · NAT</text>
+
+      <rect x="250" y="162" width="720" height="104" rx="10" class="zg"/>
+      <text x="266" y="184" class="bd">프라이빗 서브넷</text><text x="266" y="204" class="sm">0.0.0.0/0 → NAT</text><text x="266" y="224" class="sm">= 내부망 (WAS)</text>
+      <rect x="440" y="190" width="230" height="56" rx="8" class="ne"/><text x="555" y="223" class="c w">WAS (VM · 노드)</text>
+      <rect x="720" y="190" width="230" height="56" rx="8" class="ne"/><text x="835" y="223" class="c w">WAS (VM · 노드)</text>
+
+      <rect x="250" y="280" width="720" height="96" rx="10" class="zg"/>
+      <text x="266" y="302" class="bd">데이터 서브넷</text><text x="266" y="322" class="sm">인터넷 경로 없음</text>
+      <rect x="440" y="304" width="230" height="52" rx="8" class="n"/><text x="555" y="335" class="c">DB primary</text>
+      <rect x="720" y="304" width="230" height="52" rx="8" class="n"/><text x="835" y="335" class="c">DB standby</text>
+      <path d="M670 330H718" class="lg"/><text x="694" y="322" class="c sm emt">복제</text>
+
+      <path d="M230 180C300 150 380 120 438 108" class="l"/>
+      <path d="M555 130V188" class="l"/><path d="M555 246V302" class="l"/>
+      <text x="567" y="164" class="sm">SG: LB에서만 8080</text>
+      <text x="567" y="280" class="sm">SG: WAS에서만 5432</text>
+    </svg></div>
+    <figcaption>트랙 1의 1강 그림과 같은 모양입니다. 퍼블릭 서브넷이 DMZ, 프라이빗 서브넷이 내부망입니다. 서브넷을 AZ마다 하나씩 만들어 같은 구성을 두 벌 두는 것이 기본이고, 보안 그룹(SG)은 “어느 그룹에서 오는 몇 번 포트만”처럼 IP 대신 그룹을 가리켜 규칙을 씁니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>CIDR 설계</b>: VPC 대역(예: 10.0.0.0/16)을 정하고 서브넷으로 쪼갭니다. 나중에 온프렘·다른 VPC와 연결할 때 <b>대역이 겹치면 연결이 불가능</b>하니 처음부터 전사 IP 계획과 맞춥니다. 쿠버네티스를 올릴 거라면 Pod IP까지 고려해 넉넉하게 잡습니다.</li>
+    <li><b>퍼블릭 vs 프라이빗</b>: 차이는 오직 라우팅 테이블입니다. 기본 경로가 인터넷 게이트웨이(IGW)로 가면 퍼블릭, NAT 게이트웨이로 가면 프라이빗(나가기만 가능), 둘 다 없으면 완전 내부입니다.</li>
+    <li><b>보안 그룹</b>: 인스턴스·로드밸런서에 붙는 상태 기반(stateful) 방화벽. 들어온 연결의 응답은 자동 허용됩니다. 허용 규칙만 있고 거부 규칙은 없습니다.</li>
+    <li><b>NACL</b>: 서브넷 단위의 상태 없는(stateless) 규칙. 응답 포트까지 따로 열어야 해서 실수가 잦습니다. 보통은 보안 그룹 위주로 쓰고 NACL은 넓게 둡니다.</li>
+    <li><b>VPC 엔드포인트</b>: 오브젝트 저장소나 클라우드 API를 인터넷·NAT를 거치지 않고 내부 경로로 부르는 통로. 보안에도 좋고, 대용량이라면 NAT 처리 비용도 줄여 줍니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘에서는 L3 스위치의 VLAN과 방화벽 장비, 그리고 <b>방화벽 신청서</b>(출발지 IP, 목적지 IP, 포트)로 같은 일을 했습니다. 클라우드에서 달라지는 점은 셋입니다. ① 규칙이 장비가 아니라 설정이라 코드로 관리할 수 있고(9강), ② IP 대신 “WAS 보안 그룹” 같은 <b>그룹을 출발지로</b> 쓸 수 있어 서버가 늘어도 규칙을 안 고쳐도 되며, ③ 물리 망분리 대신 계정·VPC 분리로 격리합니다. 공공·금융의 물리 망분리 요구와 어떻게 맞추는지는 13강에서 다룹니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">보안 그룹 규칙의 모양 (Terraform 형식, 9강)</div><pre>resource "aws_security_group" "was" {
+  name   = "was"
+  vpc_id = aws_vpc.main.id
+}
+resource "aws_vpc_security_group_ingress_rule" "was_from_lb" {
+  security_group_id            = aws_security_group.was.id
+  referenced_security_group_id = aws_security_group.lb.id    # IP가 아니라 LB 그룹에서 오는 것만
+  ip_protocol = "tcp"
+  from_port   = 8080
+  to_port     = 8080
+}</pre></div>
+  <div class="code"><div class="cap">확인 (AWS CLI 예)</div><pre>aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-0abc --query 'RouteTables[].Routes'
+aws ec2 describe-security-groups --group-ids sg-0was --query 'SecurityGroups[].IpPermissions'
+# VPC Flow Logs를 켜 두면 거부된 연결(REJECT)이 기록된다 → "방화벽 때문인가"를 증명할 수 있다</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“연결이 안 된다”를 따질 때 클라우드에서는 확인할 층이 넷입니다. <b>라우팅 테이블 → NACL → 보안 그룹 → OS 방화벽</b>. 그리고 VPC Flow Logs를 켜 두면 ACCEPT/REJECT가 남아서, 예전처럼 네트워크팀에 방화벽 로그를 요청하지 않아도 됩니다. NAT 게이트웨이는 시간당 요금에 처리량 요금이 붙어서, 대용량 다운로드가 NAT를 지나가면 비용이 크게 늘어나는 것도 기억하세요.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>프라이빗 서버가 외부 패키지를 못 받음</td><td>NAT 경로 없음</td><td>프라이빗 라우팅 테이블의 0.0.0.0/0</td></tr>
+    <tr><td>LB에서 WAS로 헬스체크 실패</td><td>WAS 보안 그룹에 LB 그룹 미허용</td><td>SG 인바운드, Flow Logs의 REJECT</td></tr>
+    <tr><td>온프렘·다른 VPC와 연결 불가</td><td>CIDR 대역 겹침</td><td>IP 계획, 대역 재설계</td></tr>
+    <tr><td>응답이 가끔 끊김</td><td>NACL에 응답 포트(임시 포트) 미허용</td><td>NACL 아웃바운드 1024-65535</td></tr>
+    <tr><td>NAT 비용 급증</td><td>대용량 트래픽이 NAT 경유</td><td>VPC 엔드포인트, 트래픽 경로</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
