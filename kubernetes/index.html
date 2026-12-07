@@ -1384,6 +1384,65 @@ kubectl label pod shop-7f9c-d app=shop-quarantine --overwrite</pre></div>
     <p>장애 회고에 쓸 증거는 생각보다 빨리 사라집니다. Events는 한 시간, 이전 컨테이너 로그는 한 번의 재시작까지만 남습니다. Events와 로그를 중앙으로 모으는 일(트랙 4)은 “있으면 좋은 것”이 아니라 장애 분석의 전제 조건입니다.</p>
   </div>
 </article>
+
+<!-- ============ 16강 ============ -->
+<article id="k16" data-num="16" data-part="6부 · 클러스터 운영" data-short="서비스 메시와 오퍼레이터" data-desc="mTLS와 트래픽 제어, 쿠버네티스를 확장하는 오퍼레이터">
+  <p class="part">6부 · 클러스터 운영</p>
+  <h2><span class="num">16</span>서비스 메시와 오퍼레이터 맛보기</h2>
+  <p class="lede">마지막 강의는 다음 단계로 가는 두 갈래입니다. <b>서비스 메시</b>는 서비스 사이의 통신(암호화, 재시도, 트래픽 분배, 추적)을 앱 밖으로 빼내고, <b>오퍼레이터</b>는 DB 같은 복잡한 소프트웨어의 운영 지식을 컨트롤러로 만들어 쿠버네티스에 가르칩니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="왼쪽: 서비스 메시에서 앱 사이의 통신을 프록시가 대신 처리한다. 오른쪽: 오퍼레이터가 사용자 정의 리소스를 보고 DB 클러스터를 만들고 관리한다">
+      <rect x="20" y="20" width="470" height="260" rx="12" class="zn"/>
+      <text x="36" y="44" class="bd">서비스 메시</text>
+      <rect x="40" y="70" width="190" height="90" rx="10" class="n"/><text x="135" y="94" class="c mo">front Pod</text>
+      <rect x="56" y="106" width="76" height="40" rx="6" class="n"/><text x="94" y="131" class="c" style="font-size:12px">앱</text>
+      <rect x="140" y="106" width="76" height="40" rx="6" class="ne"/><text x="178" y="131" class="c w" style="font-size:12px">프록시</text>
+      <rect x="280" y="70" width="190" height="90" rx="10" class="n"/><text x="375" y="94" class="c mo">shop Pod</text>
+      <rect x="296" y="106" width="76" height="40" rx="6" class="ne"/><text x="334" y="131" class="c w" style="font-size:12px">프록시</text>
+      <rect x="380" y="106" width="76" height="40" rx="6" class="n"/><text x="418" y="131" class="c" style="font-size:12px">앱</text>
+      <path d="M216 126H294" class="lg"/><text x="255" y="182" class="c sm emt">mTLS 암호화</text>
+      <text x="40" y="214" class="sm">재시도 · 타임아웃 · 서킷브레이커 · 가중치 분배</text>
+      <text x="40" y="236" class="sm">요청 지표와 추적을 자동 수집</text>
+      <text x="40" y="262" class="sm">사이드카 방식 / 노드 단위 방식(ambient)</text>
+
+      <rect x="510" y="20" width="470" height="260" rx="12" class="zn"/>
+      <text x="526" y="44" class="bd">오퍼레이터</text>
+      <rect x="530" y="66" width="200" height="80" rx="8" class="zp"/><text x="630" y="92" class="c bd">사용자 정의 리소스</text><text x="630" y="114" class="c sm mo">kind: PostgresCluster</text><text x="630" y="132" class="c sm mo">instances: 3</text>
+      <rect x="760" y="66" width="200" height="80" rx="8" class="ne"/><text x="860" y="98" class="c bd w">오퍼레이터</text><text x="860" y="120" class="c w" style="font-size:11.5px">DB 운영 지식을 코드로</text>
+      <path d="M730 106H758" class="l"/>
+      <rect x="530" y="176" width="430" height="80" rx="8" class="n"/>
+      <text x="745" y="200" class="c">StatefulSet · Service · Secret · 백업 Job · 장애 조치</text>
+      <text x="745" y="226" class="c sm">primary가 죽으면 replica를 승격, 정해진 시각에 백업</text>
+      <path d="M860 146V174" class="lg"/>
+    </svg></div>
+    <figcaption>서비스 메시는 앱마다 붙던 통신 기능(트랙 1의 WEB·LB 기능 일부)을 인프라 층으로 옮깁니다. 오퍼레이터는 DBA가 하던 “복제 구성, 장애 조치, 백업” 절차를 컨트롤러가 반복하게 합니다. 둘 다 강력하지만 운영할 부품이 하나 더 늘어나는 것이기도 합니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>서비스 메시</b>: Istio, Linkerd, Cilium 등. 서비스 사이를 자동으로 mTLS 암호화하고, 재시도·타임아웃·서킷브레이커를 설정으로 걸고, 요청 단위 지표와 분산 추적(트랙 4)을 앱 수정 없이 얻습니다.</li>
+    <li><b>사이드카와 ambient</b>: 전통적인 방식은 Pod마다 프록시 컨테이너를 붙이는 사이드카입니다. 메모리·지연 비용 때문에 Istio는 노드 단위 프록시를 쓰는 ambient 모드를 정식 지원합니다.</li>
+    <li><b>언제 필요한가</b>: 서비스가 수십 개 이상이고 서비스 간 암호화나 정교한 트래픽 제어가 요구될 때. WAS 몇 개짜리 시스템에는 과한 경우가 많습니다. Gateway API(7강)만으로 충분한지 먼저 봅니다.</li>
+    <li><b>오퍼레이터</b>: CRD(사용자 정의 리소스 종류) + 그걸 지켜보는 컨트롤러. Prometheus Operator, cert-manager, CloudNativePG, Strimzi(Kafka) 등. 쿠버네티스에 무언가를 설치하면 대개 오퍼레이터가 따라옵니다.</li>
+    <li><b>오퍼레이터의 운영</b>: 오퍼레이터도 버전이 있고 버그가 있습니다. CRD 업그레이드 순서, 오퍼레이터가 멈췄을 때 관리 대상(DB)이 어떻게 되는지를 알아야 합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>서비스 메시의 기능 목록은 미들웨어 운영자에게 익숙합니다. 재시도와 타임아웃은 mod_jk의 <code>retries</code>와 <code>reply_timeout</code>, 서킷브레이커는 Nginx의 <code>max_fails</code>, 가중치 분배는 <code>lbfactor</code>, mTLS는 WEB↔WAS 구간 암호화입니다. 예전엔 WEB 한 지점에서 하던 일을 이제는 서비스와 서비스 사이 모든 지점에서 한다고 보면 됩니다. 오퍼레이터는 “DB 설치·이중화 매뉴얼”을 실행 가능한 코드로 만든 것입니다.</p>
+  </div>
+
+  <h3>이 트랙을 마치며</h3>
+  <ul class="k">
+    <li>0강의 대응표를 다시 보세요. 이제 오른쪽 칸 각각이 무엇을 하고, 어디가 고장 나는지 설명할 수 있다면 이 트랙의 목표를 이룬 것입니다.</li>
+    <li>다음은 <b>트랙 3 · 클라우드</b>입니다. 매니지드 쿠버네티스, 클라우드 로드밸런서와 디스크, IAM이 이 트랙의 Service·PV·RBAC과 어떻게 맞물리는지 다룹니다.</li>
+    <li>여기서 계속 “중앙 수집이 필요하다”고 미뤄 둔 지표·로그·이벤트·추적은 <b>트랙 4 · 관측과 AIOps</b>에서 다룹니다.</li>
+  </ul>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>새 도구를 들일 때는 “이걸로 무엇이 사라지나”보다 <b>“이걸로 운영할 것이 무엇이 늘어나나”</b>를 먼저 적어 보세요. 서비스 메시는 컨트롤 플레인, 프록시 버전, 인증서 순환이 늘어납니다. 팀이 그걸 감당할 수 있을 때 들이는 게 맞습니다.</p>
+  </div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
