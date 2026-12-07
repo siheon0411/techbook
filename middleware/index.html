@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="../assets/site.css">
 </head>
-<body>
+<body data-book="미들웨어 운영">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
@@ -20,7 +20,7 @@
 </svg>
 
 <header class="top">
-  <a class="brand" href="#home"><i></i>Techbook · 미들웨어 운영</a>
+  <a class="brand" href="../index.html"><i></i>Techbook</a><a class="trk" href="#home">미들웨어 운영</a>
   <span class="ver">2026.12 초판 · 계속 고쳐 쓰는 교재</span>
 </header>
 
@@ -1045,6 +1045,7 @@ docker stats                                     # 컨테이너별 CPU·메모�
     <tr><td>로그 시각 9시간 차이</td><td>타임존 UTC</td><td><code>TZ</code> 환경 변수</td></tr>
     <tr><td>운영에 올린 버전이 뭔지 모름</td><td><code>latest</code> 태그 사용</td><td>버전 태그 고정, 이미지 다이제스트 기록</td></tr>
   </tbody></table></div>
+  <div class="next"><p><b>더 깊게</b>: 컨테이너 내부 구조, 이미지 빌드와 보안은 <a href="../kubernetes/index.html#k1">트랙 2 · 컨테이너와 쿠버네티스</a>에서 이어집니다.</p></div>
 </article>
 
 <!-- ============ 11강 ============ -->
@@ -1181,6 +1182,7 @@ kubectl get endpoints shop                        # Service가 지금 보내는 
     <tr><td><code>Pending</code></td><td>requests를 받아 줄 노드 자원 없음</td><td><code>describe</code>의 Insufficient cpu/memory</td></tr>
     <tr><td>배포 때마다 일부 요청 실패</td><td>preStop 없음, graceful 미설정</td><td>preStop sleep, terminationGracePeriodSeconds</td></tr>
   </tbody></table></div>
+  <div class="next"><p><b>더 깊게</b>: 쿠버네티스 전체는 <a href="../kubernetes/index.html#k0">트랙 2 · 컨테이너와 쿠버네티스</a>에서 16강으로 다룹니다. 도입 강의가 이 강의의 대응표를 더 자세히 풉니다.</p></div>
 </article>
 
 <!-- ============ 12강 ============ -->
@@ -1315,6 +1317,7 @@ ansible-playbook -i inventory.ini deploy-was.yml -e version=1.4.2               
     <tr><td>손으로 고친 설정이 사라짐</td><td>드리프트</td><td>수정은 코드로만, 정기 <code>--check</code>로 차이 감지</td></tr>
     <tr><td>파이프라인은 성공인데 운영이 이상</td><td>운영에서 재빌드, 환경별 다른 산출물</td><td>산출물 버전·다이제스트 일치 여부</td></tr>
   </tbody></table></div>
+  <div class="next"><p><b>더 깊게</b>: GitOps와 Helm은 <a href="../kubernetes/index.html#k13">트랙 2의 13강</a>, Terraform과 클라우드 인프라는 트랙 3 · 클라우드(준비 중)에서 이어집니다.</p></div>
 </article>
 
 <!-- ============ 13강 ============ -->
@@ -1418,6 +1421,7 @@ CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"<
     <tr><td>한 WAS만 응답시간 높음</td><td>그 인스턴스 문제(힙, 디스크, 노드)</td><td>인스턴스별 비교, LB에서 제외 후 분석</td></tr>
     <tr><td>에러율만 오르고 응답시간 정상</td><td>빠르게 실패하는 요청</td><td>에러 트랜잭션의 예외 메시지, 최근 배포</td></tr>
   </tbody></table></div>
+  <div class="next"><p><b>더 깊게</b>: Prometheus, OpenTelemetry, SLO와 알림 설계는 트랙 4 · 관측과 AIOps(준비 중)에서 이어집니다.</p></div>
 </article>
 
 <!-- ============ 14강 ============ -->
@@ -1486,6 +1490,7 @@ CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"<
     <tr><td>알림 수만 줄이기</td><td>묶다가 진짜 사건을 숨김</td><td>묶인 알림의 원본을 항상 펼쳐 볼 수 있게</td></tr>
     <tr><td>AI 제안을 그대로 실행</td><td>그럴듯하지만 틀린 원인과 조치</td><td>읽기 권한부터, 실행은 승인 후 단계적으로</td></tr>
   </tbody></table></div>
+  <div class="next"><p><b>더 깊게</b>: 이상 탐지, 원인 추정, 자동 조치는 트랙 4 · 관측과 AIOps(준비 중), LLM 자체의 인프라는 트랙 5 · AI 인프라(준비 중)에서 다룹니다.</p></div>
 </article>
 
 <!-- ============ 학습 일정 ============ -->
@@ -1517,6 +1522,6 @@ CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"<
 
 </main>
 </div>
-<script src="assets/site.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>

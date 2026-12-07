@@ -1,6 +1,8 @@
 /* 사이드바·라우팅·복사 버튼. 새 강의는 index.html에 <article data-part data-short data-desc> 만 추가하면 목차에 자동 반영된다. */
 {
   const root = document.documentElement;
+  const book = document.body.dataset.book || 'Techbook';
+  const doneKey = 'done-' + book;
   root.classList.add('js');
   const arts = [...document.querySelectorAll('main > article')];
   const lecs = arts.filter(a => a.dataset.short);
@@ -19,7 +21,7 @@
     if (a.dataset.part !== part) { part = a.dataset.part; html += `<h4>${esc(part)}</h4>`; }
     html += `<a href="#${a.id}" data-id="${a.id}"><span class="n"><span>${esc(label(a))}</span></span><span class="t">${esc(a.dataset.short)}</span></a>`;
   }
-  html += '<h4>계획</h4><a href="#plan" data-id="plan"><span class="n">↳</span><span class="t">학습 일정 (초안)</span></a>';
+  if (document.getElementById('plan')) html += '<h4>계획</h4><a href="#plan" data-id="plan"><span class="n">↳</span><span class="t">학습 일정 (초안)</span></a>';
   nav.innerHTML = html;
 
   /* 표지 목차 */
@@ -46,15 +48,15 @@
     a.insertAdjacentHTML('beforeend', h + '</nav>');
   });
   const paintDone = () => {
-    const d = store.get('mw-done');
+    const d = store.get(doneKey);
     nav.querySelectorAll('a').forEach(x => x.classList.toggle('done', d.includes(x.dataset.id)));
     document.querySelectorAll('[data-done]').forEach(c => { c.checked = d.includes(c.dataset.done); });
   };
   document.addEventListener('change', e => {
     const c = e.target.closest('[data-done]'); if (!c) return;
-    let d = store.get('mw-done').filter(x => x !== c.dataset.done);
+    let d = store.get(doneKey).filter(x => x !== c.dataset.done);
     if (c.checked) d.push(c.dataset.done);
-    store.set('mw-done', d); paintDone();
+    store.set(doneKey, d); paintDone();
   });
 
   /* 라우팅: #l1 … #l14, #plan, #home */
@@ -66,7 +68,7 @@
       if (x.dataset.id === target.id) { x.setAttribute('aria-current', 'page'); x.scrollIntoView({block: 'nearest', inline: 'center'}); }
       else x.removeAttribute('aria-current');
     });
-    document.title = (target.dataset.short ? `${label(target)}강 ${target.dataset.short} · ` : '') + '미들웨어 운영 핸드북';
+    document.title = (target.dataset.short ? `${label(target)}강 ${target.dataset.short} · ` : '') + book + ' · Techbook';
     window.scrollTo(0, 0);
   };
   window.addEventListener('hashchange', show);

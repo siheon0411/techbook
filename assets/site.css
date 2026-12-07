@@ -26,6 +26,8 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 .top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:56px;padding:0 max(16px,3vw);background:var(--bg);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;letter-spacing:-.01em}
 .brand i{display:block;width:22px;height:22px;border-radius:5px;background:var(--em);box-shadow:inset 0 -7px 0 var(--pk)}
+.top .trk{color:var(--mute);text-decoration:none;font-weight:500;padding-left:14px;border-left:1px solid var(--line)}
+.top .trk:hover{color:var(--emk)}
 .top .ver{margin-left:auto;font-size:13px;color:var(--mute)}
 
 .wrap{display:grid;grid-template-columns:268px minmax(0,1fr);max-width:1240px;margin:0 auto}
@@ -91,6 +93,11 @@ td:first-child{font-weight:600}
 .map td:first-child{font-weight:500}
 .nw{white-space:nowrap}
 
+.next{margin:36px 0 0;padding:14px 18px;border:1px solid var(--em);border-radius:10px;font-size:15.5px}
+.next p{margin:0}
+.cmp{background:var(--emsoft);border-radius:10px;padding:16px 20px;margin:22px 0}
+.cmp strong{display:block;margin-bottom:4px;color:var(--emk)}
+.cmp p{margin:4px 0}
 .pn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:56px}
 .pn a{display:block;padding:14px 18px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit}
 .pn a:hover{border-color:var(--em)}
@@ -160,7 +167,9 @@ svg.d{display:block;width:100%;height:auto;min-width:660px;font-size:13px;color:
 }
 @media(max-width:640px){
   .cover{grid-template-columns:1fr}
-  .top .ver{display:none}
+  .top .trk{color:var(--mute);text-decoration:none;font-weight:500;padding-left:14px;border-left:1px solid var(--line)}
+.top .trk:hover{color:var(--emk)}
+.top .ver{display:none}
   .pn{grid-template-columns:1fr}
   .pn .nx{grid-column:1}
   .plan li{grid-template-columns:1fr;gap:4px}

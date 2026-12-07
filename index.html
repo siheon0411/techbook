@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="middleware/assets/site.css">
+<link rel="stylesheet" href="assets/site.css">
 <style>
 main.hub{max-width:900px;margin:0 auto;padding:36px max(16px,4vw) 96px}
 .track{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 16px;padding:18px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
@@ -28,13 +28,16 @@ a.track:hover b{color:var(--emk)}
       <p>IT 운영과 개발을 주제별 트랙으로 정리하는 학습 핸드북입니다. 개념, 구조도, 실제 설정, 장애 대응 순서를 한곳에 모읍니다.</p>
     </div>
     <dl>
-      <dt>트랙 1</dt><dd>미들웨어 운영 (14강)</dd>
+      <dt>5개 트랙</dt><dd>미들웨어 → 쿠버네티스 → 클라우드 → 관측 → AI 인프라</dd>
       <dt>방식</dt><dd>계속 고쳐 쓰는 교재</dd>
     </dl>
   </section>
   <h3>트랙</h3>
-  <a class="track" href="middleware/"><span class="n">01</span><b>미들웨어 운영</b><span>WEB/WAS 기본 구조부터 JVM, 장애 대응, 무중단 배포, 컨테이너·쿠버네티스, APM, AIOps까지</span></a>
-  <div class="track soon"><span class="n">02</span><b>다음 트랙 준비 중</b><span>주제가 정해지면 폴더 하나로 추가됩니다</span></div>
+  <a class="track" href="middleware/index.html"><span class="n">01</span><b>미들웨어 운영</b><span>WEB/WAS 구조, HTTP, JVM, 스레드·커넥션 풀, 세션, 로그, TLS, 장애 대응, 무중단 배포. 끝의 다섯 강은 뒤 트랙들로 가는 다리입니다.</span></a>
+  <a class="track" href="kubernetes/index.html"><span class="n">02</span><b>컨테이너와 쿠버네티스</b><span>컨테이너 내부부터 클러스터 운영과 장애 사례까지. 강의마다 기존 WEB/WAS 운영과 나란히 비교합니다.</span></a>
+  <div class="track soon"><span class="n">03</span><b>클라우드</b><span>준비 중 · VPC, IAM, 매니지드 서비스, Terraform, 비용, 재해 복구, 공공 클라우드. 온프렘과 비교하며 읽습니다.</span></div>
+  <div class="track soon"><span class="n">04</span><b>관측과 AIOps</b><span>준비 중 · 메트릭·로그·트레이스, APM, SLO와 알림, 이상 탐지, 원인 추정, 자동 조치.</span></div>
+  <div class="track soon"><span class="n">05</span><b>AI 인프라</b><span>준비 중 · LLM 원리, GPU 인프라, 모델 서빙, LLM Gateway, RAG, LLMOps.</span></div>
 </main>
 </body>
 </html>
