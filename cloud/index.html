@@ -348,6 +348,71 @@ aws ec2 describe-security-groups --group-ids sg-0was --query 'SecurityGroups[].I
     <tr><td>VPN이 간헐적으로 끊김</td><td>터널 하나만 사용, 인터넷 품질</td><td>이중 터널, 전용선 검토</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 5강 ============ -->
+<article id="c5" data-num="5" data-part="3부 · 컴퓨팅과 저장" data-short="컴퓨팅" data-desc="가상 서버, 이미지, 오토스케일링 그룹, 서버리스">
+  <p class="part">3부 · 컴퓨팅과 저장</p>
+  <h2><span class="num">5</span>컴퓨팅: 가상 서버에서 서버리스까지</h2>
+  <p class="lede">클라우드의 서버는 <b>템플릿에서 찍어 내는 것</b>입니다. 이미지와 시작 템플릿을 만들어 두면, 오토스케일링 그룹이 그걸로 원하는 수만큼 서버를 유지합니다. 쿠버네티스 Deployment(트랙 2의 5강)와 같은 생각을 VM 단위로 하는 것입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 280" role="img" aria-label="골든 이미지와 시작 템플릿으로 오토스케일링 그룹이 두 가용 영역에 서버를 유지하고, 로드밸런서 대상 그룹에 자동 등록한다">
+      <rect x="20" y="30" width="180" height="70" rx="8" class="zp"/><text x="110" y="58" class="c bd">골든 이미지</text><text x="110" y="80" class="c sm">OS + JDK + WAS</text>
+      <rect x="20" y="130" width="180" height="70" rx="8" class="n"/><text x="110" y="158" class="c bd">시작 템플릿</text><text x="110" y="180" class="c sm">크기 · SG · 기동 스크립트</text>
+      <path d="M110 100V128" class="l"/>
+      <path d="M200 165H268" class="l"/>
+      <rect x="270" y="20" width="460" height="240" rx="12" class="zg"/>
+      <text x="286" y="44" class="bd">오토스케일링 그룹  min 2 · 원하는 4 · max 8</text>
+      <rect x="290" y="64" width="200" height="176" rx="10" class="zn"/><text x="390" y="86" class="c sm">AZ a</text>
+      <rect x="306" y="98" width="168" height="40" rx="6" class="ne"/><text x="390" y="123" class="c w" style="font-size:12px">was-i-01</text>
+      <rect x="306" y="146" width="168" height="40" rx="6" class="ne"/><text x="390" y="171" class="c w" style="font-size:12px">was-i-02</text>
+      <rect x="510" y="64" width="200" height="176" rx="10" class="zn"/><text x="610" y="86" class="c sm">AZ c</text>
+      <rect x="526" y="98" width="168" height="40" rx="6" class="ne"/><text x="610" y="123" class="c w" style="font-size:12px">was-i-03</text>
+      <rect x="526" y="146" width="168" height="40" rx="6" class="zp"/><text x="610" y="171" class="c" style="font-size:12px">was-i-04 교체 중</text>
+      <text x="500" y="220" class="c sm">헬스체크 실패 → 종료하고 새로 생성</text>
+      <rect x="780" y="40" width="200" height="70" rx="8" class="n"/><text x="880" y="68" class="c bd">CPU · 요청 수</text><text x="880" y="90" class="c sm">확장 정책</text>
+      <path d="M780 75H732" class="l"/>
+      <rect x="780" y="150" width="200" height="70" rx="8" class="n"/><text x="880" y="178" class="c bd">LB 대상 그룹</text><text x="880" y="200" class="c sm">자동 등록 · 해제</text>
+      <path d="M730 185H778" class="lg"/>
+    </svg></div>
+    <figcaption>서버가 죽으면 그룹이 새로 만들고, 부하가 오르면 늘리고, 새 서버는 LB에 자동 등록됩니다. 그래서 서버 안에 “그 서버에만 있는 무언가”(수동 설정, 로컬 파일, 세션)가 있으면 안 됩니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>인스턴스 종류</b>: 범용·컴퓨팅·메모리 최적화 등 계열과 크기로 고릅니다. WAS는 메모리가 넉넉한 범용 계열이 무난하고, 최근에는 ARM 계열이 같은 성능에 더 싼 경우가 많습니다(JDK가 ARM을 지원하므로 Java 앱은 옮기기 쉬운 편).</li>
+    <li><b>골든 이미지</b>: OS·JDK·WAS·에이전트를 미리 넣은 이미지(AMI 등). 서버를 뜰 때마다 설치하지 않으니 기동이 빠르고 서버마다 같습니다. 패치는 이미지 재생성 → 순차 교체.</li>
+    <li><b>user data</b>: 서버가 처음 뜰 때 실행하는 스크립트. 환경별 설정 주입, 앱 내려받기 등. 길어지면 Ansible(트랙 1의 12강)로 넘깁니다.</li>
+    <li><b>오토스케일링 그룹</b>: min·desired·max, 헬스체크(EC2 상태 또는 LB 헬스체크), 확장 정책(목표 추적, 예약). 교체 배포는 인스턴스 새로고침(rolling) 기능으로 합니다.</li>
+    <li><b>서버리스</b>: 함수(Lambda, Functions)나 컨테이너 실행 서비스(Fargate, Cloud Run, Container Apps). 서버·노드 관리가 아예 없고 요청이 없으면 비용도 거의 없습니다. 상시 트래픽이 큰 WAS보다는 배치, 이벤트 처리, 트래픽이 들쭉날쭉한 API에 잘 맞습니다.</li>
+    <li><b>스팟 인스턴스</b>: 남는 용량을 크게 할인받는 대신 언제든 회수될 수 있습니다. 상태 없는 워커나 배치에 씁니다(11강).</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘에서 서버 한 대는 자산번호가 붙은 장비였고, 장애 나면 원인을 찾아 고쳤습니다. 클라우드에서는 <b>고치기 전에 교체</b>가 기본입니다. 오토스케일링 그룹이 이상한 서버를 지우고 새로 만드니까요. 그래서 트랙 1의 8강 “증거 먼저”를 지키려면, 교체 전에 로그와 덤프가 밖으로 나가 있도록(중앙 로그, 덤프를 오브젝트 저장소로 업로드) 미리 설계해 둬야 합니다. 또 하나, 가상화 계층의 CPU 과할당은 사업자 몫이라 온프렘 VMware에서 신경 쓰던 오버커밋 걱정은 줄어듭니다(단, 일부 저가형 인스턴스는 CPU 크레딧 제한이 있습니다).</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">user data — 기동 시 환경 설정 주입</div><pre>#!/bin/bash
+# 골든 이미지에 WAS는 이미 설치되어 있다고 가정
+ENV=$(curl -s http://169.254.169.254/latest/meta-data/tags/instance/env)   # 인스턴스 태그 읽기 (메타데이터 태그 허용 시)
+aws ssm get-parameter --name "/shop/$ENV/db-password" --with-decryption \
+  --query Parameter.Value --output text &gt; /app/conf/db.pass               # 비밀은 이미지에 넣지 않는다
+chown was:was /app/conf/db.pass &amp;&amp; chmod 600 /app/conf/db.pass
+systemctl start tomcat</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>인스턴스 메타데이터 서비스(169.254.169.254)는 서버 안에서 자기 정보와 <b>임시 자격 증명</b>을 받는 통로입니다. 앱의 SSRF 취약점으로 이 주소를 부르게 만들면 자격 증명이 털립니다. 세션 토큰이 필요한 방식(IMDSv2)을 강제하는 게 기본 보안 설정입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>서버가 계속 생겼다 지워짐</td><td>기동이 헬스체크 유예 시간보다 느림</td><td>health check grace period, 기동 로그</td></tr>
+    <tr><td>새 서버만 설정이 다름</td><td>수동 설정을 이미지에 안 넣음</td><td>이미지·user data에 모든 설정 반영</td></tr>
+    <tr><td>성능이 오후마다 급락</td><td>CPU 크레딧형 인스턴스의 크레딧 소진</td><td>크레딧 지표, 인스턴스 계열 변경</td></tr>
+    <tr><td>교체된 서버의 로그가 없음</td><td>로그를 로컬 디스크에만 기록</td><td>중앙 로그 수집(트랙 4)</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
