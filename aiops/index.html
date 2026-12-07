@@ -306,6 +306,84 @@ topk(10, count by (__name__) ({__name__=~".+"}))</pre></div>
     <tr><td>로그에 개인정보 노출</td><td>요청 본문 통째로 로깅</td><td>앱 로깅 코드, 수집기 마스킹 규칙</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 4강 ============ -->
+<article id="o4" data-num="4" data-part="2부 · 신호 수집" data-short="분산 추적과 OpenTelemetry" data-desc="trace와 span, 컨텍스트 전파, Collector, 샘플링">
+  <p class="part">2부 · 신호 수집</p>
+  <h2><span class="num">4</span>분산 추적과 OpenTelemetry</h2>
+  <p class="lede">요청 하나가 WEB → WAS → 주문 API → DB를 거칠 때, 각 구간이 몇 ms를 썼는지 <b>한 장의 타임라인</b>으로 보여 주는 것이 분산 추적입니다. OpenTelemetry(OTel)는 이 추적과 메트릭·로그를 특정 제품에 묶이지 않고 수집하는 표준이자 도구 모음입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 340" role="img" aria-label="요청 하나의 추적 타임라인. 최상위 span 아래 WAS, 주문 API, DB 쿼리, 외부 결제 API span이 시간 막대로 겹쳐 있고, traceparent 헤더로 다음 서비스에 추적 ID가 전달된다">
+      <text x="20" y="28" class="bd">trace_id 4bf92f… 요청 1건 (총 1,240 ms)</text>
+      <text x="300" y="54" class="sm">0</text><text x="540" y="54" class="sm c">600 ms</text><text x="960" y="54" class="sm e">1,240 ms</text>
+      <path d="M300 60H960" class="ld"/>
+      <text x="20" y="86" class="mo">WEB  GET /order</text><rect x="300" y="72" width="660" height="22" rx="4" class="zb"/>
+      <text x="40" y="118" class="mo">WAS  OrderController</text><rect x="312" y="104" width="636" height="22" rx="4" class="ne"/>
+      <text x="60" y="150" class="mo">JDBC SELECT stock</text><rect x="330" y="136" width="40" height="22" rx="4" class="zg"/>
+      <text x="60" y="182" class="mo">HTTP → order-api</text><rect x="380" y="168" width="200" height="22" rx="4" class="ne"/>
+      <text x="80" y="214" class="mo">order-api INSERT</text><rect x="400" y="200" width="150" height="22" rx="4" class="zg"/>
+      <text x="60" y="246" class="mo">HTTP → 결제사 API</text><rect x="590" y="232" width="350" height="22" rx="4" class="hb"/>
+      <text x="765" y="248" class="c" style="fill:#fff;font-size:12px;font-weight:600">700 ms · 여기가 병목</text>
+      <rect x="20" y="278" width="960" height="52" rx="8" class="zn"/>
+      <text x="36" y="300" class="bd">서비스 사이 전달 (W3C Trace Context 헤더)</text>
+      <text x="36" y="320" class="mo">traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01</text>
+      <text x="760" y="320" class="sm">버전 · trace_id · 부모 span · 샘플링</text>
+    </svg></div>
+    <figcaption>막대 하나가 span(구간)이고, 들여쓰기는 부모·자식 관계입니다. 이 요청은 결제사 API 호출 한 구간이 전체의 절반 이상을 썼습니다. 서버 그래프만 보면 “WAS가 느리다”로 끝났을 장애가, 추적으로는 “외부 의존이 느리다”로 바로 좁혀집니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>trace와 span</b>: trace는 요청 한 건 전체, span은 그 안의 구간 하나(HTTP 처리, SQL 한 번, 외부 호출 한 번). span마다 시작·끝 시각, 상태, 속성(URL, SQL, 응답 코드)이 붙습니다.</li>
+    <li><b>컨텍스트 전파</b>: 다음 서비스를 부를 때 HTTP 헤더 <code>traceparent</code>에 trace_id를 실어 보냅니다. 중간에 이 헤더를 지우는 프록시나 직접 만든 HTTP 클라이언트가 있으면 추적이 거기서 끊깁니다. 메시지 큐를 거칠 때는 메시지 헤더에 실어야 합니다.</li>
+    <li><b>자동 계측</b>: 자바는 <code>-javaagent</code>로 OTel 에이전트를 붙이면 서블릿, JDBC, HTTP 클라이언트, Kafka 등을 코드 수정 없이 계측합니다. 업무 단위 구간(“재고 확인”)은 필요할 때만 수동으로 추가합니다.</li>
+    <li><b>OTel Collector</b>: 앱과 저장소 사이의 중계소. 받고(OTLP), 가공하고(속성 삭제, 샘플링), 내보냅니다(Jaeger, Tempo, 상용 APM, 클라우드). 저장소를 바꿔도 앱 설정은 그대로입니다.</li>
+    <li><b>샘플링</b>: 모든 요청을 다 저장하면 비쌉니다. <b>헤드 샘플링</b>은 시작할 때 10%만 고르고(싸지만 느린 요청을 놓칠 수 있음), <b>테일 샘플링</b>은 끝까지 본 뒤 에러·느린 요청은 전부, 정상은 일부만 남깁니다(Collector에 메모리 필요).</li>
+    <li><b>예시값(exemplar)</b>: 메트릭 그래프의 점에 trace_id를 붙여 두면, p99가 튄 순간의 실제 요청으로 바로 들어갈 수 있습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>국내 APM(제니퍼의 X-View, 스카우터의 XLog)에서 점 하나를 누르면 그 트랜잭션의 메서드·SQL 프로파일이 나오던 화면이 바로 추적입니다. 다른 점은 둘입니다. 예전에는 <b>WAS 한 대 안</b>이 주 무대였다면, 지금은 서비스 열 개를 건너가는 <b>경계 사이</b>가 주 무대입니다. 그리고 제품마다 다르던 에이전트와 형식을 OTel이라는 <b>공통 규격</b>으로 모으고 있습니다. 상용 APM 대부분이 OTel 데이터를 받아들이므로, 계측은 OTel로 하고 화면은 고르는 구성이 늘고 있습니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">WAS에 OTel 자바 에이전트 붙이기 (setenv.sh)</div><pre>export OTEL_SERVICE_NAME=shop
+export OTEL_RESOURCE_ATTRIBUTES=deployment.environment=prd,service.version=1.4.2
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+export OTEL_TRACES_SAMPLER=parentbased_always_on   # 샘플링은 Collector(테일)에서
+CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"</pre></div>
+
+  <div class="code"><div class="cap">OTel Collector — 에러·느린 요청은 전부, 나머지 10%만 (요지)</div><pre>receivers:
+  otlp: { protocols: { grpc: {}, http: {} } }
+processors:
+  memory_limiter: { check_interval: 1s, limit_percentage: 80 }
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - { name: errors, type: status_code, status_code: { status_codes: [ERROR] } }
+      - { name: slow,   type: latency,     latency: { threshold_ms: 1000 } }
+      - { name: rest,   type: probabilistic, probabilistic: { sampling_percentage: 10 } }
+  batch: {}
+exporters:
+  otlp/tempo: { endpoint: tempo:4317, tls: { insecure: true } }
+service:
+  pipelines:
+    traces: { receivers: [otlp], processors: [memory_limiter, tail_sampling, batch], exporters: [otlp/tempo] }</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>추적을 처음 켜면 가장 먼저 보이는 것은 대개 성능 문제가 아니라 <b>끊긴 추적</b>입니다. WEB 서버가 헤더를 넘기지 않거나, 사내 공통 HTTP 라이브러리가 계측되지 않거나, 비동기 스레드로 넘어가며 컨텍스트를 잃는 경우입니다. 대표 거래 3~5개를 골라 처음부터 끝까지 한 장으로 이어지는지부터 확인하세요.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>추적이 서비스 경계에서 끊김</td><td>헤더 미전달, 미계측 클라이언트</td><td>요청 헤더의 traceparent, 에이전트 지원 목록</td></tr>
+    <tr><td>느린 요청인데 추적이 없음</td><td>헤드 샘플링으로 버려짐</td><td>테일 샘플링, 샘플링 비율</td></tr>
+    <tr><td>Collector 메모리 부족</td><td>테일 샘플링 대기 중 데이터 누적</td><td>memory_limiter, decision_wait, Collector 수평 확장</td></tr>
+    <tr><td>추적 시간 막대가 어긋남</td><td>서버 간 시계 불일치</td><td>NTP·chrony 동기화</td></tr>
+    <tr><td>span 속성에 개인정보</td><td>SQL 파라미터·헤더 통째 수집</td><td>에이전트 속성 수집 설정, Collector에서 삭제</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
