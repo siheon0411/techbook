@@ -706,6 +706,84 @@ review:      새 도구 추가 시 보안 검토</pre></div>
     <tr><td>이상한 답의 원인을 재현 못 함</td><td>요청·버전·검색 결과 기록 없음</td><td>요청별 추적과 버전 라벨</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 9강 ============ -->
+<article id="a9" data-num="9" data-part="4부 · 운영" data-short="보안과 거버넌스" data-desc="데이터 경계, 입력·출력 가드레일, 망분리 환경, 감사와 규정">
+  <p class="part">4부 · 운영</p>
+  <h2><span class="num">9</span>보안과 거버넌스</h2>
+  <p class="lede">AI 서비스의 보안은 두 갈래입니다. 하나는 익숙한 것, <b>누가 접근하고 데이터가 어디로 가는가</b>. 다른 하나는 새로운 것, <b>모델이 무엇을 읽고 무엇을 말하는가</b>. 국내 금융·공공처럼 망분리와 데이터 규정이 강한 환경에서는 첫 번째가 아키텍처 전체를 결정합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 340" role="img" aria-label="데이터 등급별 경로: 내부망의 민감 데이터는 사내 GPU 모델로만, 일반 업무 데이터는 클라우드 전용 환경으로, 공개 데이터는 외부 API까지 허용. 게이트웨이에서 입력 가드레일과 출력 가드레일, 감사 로그를 거친다">
+      <rect x="20" y="20" width="560" height="300" rx="14" class="zn"/>
+      <text x="36" y="46" class="bd">사내 (업무망 · 내부망)</text>
+      <rect x="40" y="62" width="140" height="44" rx="6" class="n"/><text x="110" y="89" class="c">사용자 · 앱</text>
+      <rect x="220" y="56" width="200" height="150" rx="10" class="ne"/>
+      <text x="320" y="82" class="c w bd">LLM Gateway</text>
+      <text x="320" y="108" class="c w" style="font-size:12px">입력: 개인정보 탐지·마스킹</text>
+      <text x="320" y="128" class="c w" style="font-size:12px">주입 시도 탐지</text>
+      <text x="320" y="152" class="c w" style="font-size:12px">출력: 민감정보·금지 내용</text>
+      <text x="320" y="176" class="c w" style="font-size:12px">데이터 등급 → 경로 결정</text>
+      <text x="320" y="196" class="c w" style="font-size:11px">전부 감사 로그</text>
+      <path d="M180 84H218" class="l"/>
+      <rect x="220" y="232" width="200" height="70" rx="10" class="zg"/><text x="320" y="260" class="c bd">사내 GPU 모델</text><text x="320" y="282" class="c sm">민감 · 고객 데이터 · 망분리 대상</text>
+      <path d="M320 208V230" class="lg"/>
+      <rect x="440" y="232" width="120" height="70" rx="10" class="n"/><text x="500" y="262" class="c">감사 로그</text><text x="500" y="282" class="c sm">보관 · 검토</text>
+      <path d="M420 190C470 190 500 200 500 230" class="ld"/>
+
+      <rect x="620" y="20" width="360" height="130" rx="12" class="zg"/>
+      <text x="636" y="46" class="bd">클라우드 전용 환경</text>
+      <text x="636" y="72" style="font-size:12.5px">전용 연결 · 국내 리전 · 학습 미사용 계약</text>
+      <text x="636" y="94" style="font-size:12.5px">일반 업무 데이터 등급</text>
+      <text x="636" y="124" class="sm">규정·인증 요건 확인 (트랙 3의 13강)</text>
+      <rect x="620" y="170" width="360" height="150" rx="12" class="zp"/>
+      <text x="636" y="196" class="bd">외부 모델 API</text>
+      <text x="636" y="222" style="font-size:12.5px">공개 정보 · 비식별 데이터만</text>
+      <text x="636" y="244" style="font-size:12.5px">개발 보조 · 일반 문서 작성</text>
+      <text x="636" y="276" class="sm hot">민감 등급 요청은 게이트웨이에서 차단</text>
+      <text x="636" y="296" class="sm hot">장애 시 대체 경로도 등급을 따른다 (5강)</text>
+      <path d="M422 110C520 110 560 80 618 80" class="l"/><path d="M422 160C520 160 560 240 618 240" class="lh"/>
+    </svg></div>
+    <figcaption>핵심은 <b>데이터 등급에 따라 갈 수 있는 모델을 정하고, 그 판단을 게이트웨이 한 곳에서 강제</b>하는 것입니다. 앱마다 알아서 지키게 두면 언젠가 누군가는 민감 데이터를 외부 API로 보냅니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>데이터 등급과 경로</b>: 공개 / 내부 / 민감(개인정보·고객·금융) 같은 등급별로 허용 모델을 정합니다. 외부 API를 쓴다면 입력 데이터의 학습 사용 여부, 보관 기간, 처리 지역을 계약으로 확인합니다.</li>
+    <li><b>입력 가드레일</b>: 주민번호·카드번호·전화번호 같은 개인정보 탐지와 마스킹, 프롬프트 주입 시도 탐지, 업무 범위 밖 요청 차단.</li>
+    <li><b>출력 가드레일</b>: 민감 정보 노출, 유해·금지 내용, 근거 없는 단정(예: 금융 상품 수익 보장) 탐지. 형식 검증(JSON이어야 하는데 아닌 경우)도 여기서.</li>
+    <li><b>망분리 환경</b>: 국내 금융·공공은 망분리 규제 때문에 외부 생성형 AI 사용이 제한돼 왔고, 최근 규제 개선과 샌드박스로 단계적으로 열리고 있습니다. 허용 범위가 기관과 시점마다 다르므로 <b>보안·준법 부서의 최신 판단</b>을 기준으로 삼고, 기본 설계는 내부망 자체 호스팅을 전제로 하는 경우가 많습니다.</li>
+    <li><b>공급망</b>: 공개 모델 파일도 소프트웨어입니다. 출처가 확인된 저장소에서 받고, 해시를 기록하고, 실행 코드를 포함하는 형식(예: 임의 코드를 실행할 수 있는 pickle 기반 파일)은 피하고 safetensors 같은 안전한 형식을 씁니다. 라이선스(상업적 사용 조건)도 확인합니다.</li>
+    <li><b>감사와 보관</b>: 누가 언제 어떤 모델에 무엇을 보냈는지 기록하되, 그 로그 자체가 민감 정보 덩어리가 되지 않게 마스킹·접근 통제·보관 기간을 정합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>WEB 앞단의 WAF가 SQL 인젝션·XSS 패턴을 걸렀듯, 게이트웨이의 가드레일이 프롬프트 주입과 개인정보를 거릅니다. 다만 WAF가 다루던 공격은 문법이 분명했고, LLM 공격은 <b>자연어</b>라서 패턴 매칭만으로는 다 막을 수 없습니다. 그래서 “입력에서 다 막는다”보다 <b>“뚫려도 피해가 작게”</b>, 즉 에이전트의 권한을 좁히고(7강) 쓰기 조치에 승인을 두는 설계가 더 중요합니다. 망분리 환경에서 패치 파일을 반입하던 절차가 모델 파일 반입 절차로 이어지는 것도 국내 현장의 특징입니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">AI 사용 정책 한 장 (운영 관점 초안)</div><pre>1. 데이터 등급별 허용 경로
+   공개   : 승인된 외부 API, 클라우드 전용 환경, 사내 모델
+   내부   : 클라우드 전용 환경(계약 확인), 사내 모델
+   민감   : 사내 모델만 · 외부 대체 금지
+2. 모든 호출은 LLM Gateway 경유 (직접 API 키 발급 금지)
+3. 입력·출력 가드레일: 개인정보 마스킹, 주입 탐지, 금지 주제
+4. 에이전트 쓰기 도구는 승인 필수, 전용 계정, 감사 로그
+5. 모델 반입: 출처·해시·라이선스·형식(safetensors) 확인 후 내부 저장소 등록
+6. 로그 보관: 요청 본문 마스킹, 접근 권한 분리, 보관 기간 명시</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“외부 AI 사용 금지”만 있고 대안이 없으면, 직원들은 개인 휴대폰으로 같은 일을 합니다. 보안 관점에서 가장 위험한 상태입니다. <b>승인된 경로를 빨리, 쓰기 편하게 열어 주는 것</b>이 금지보다 효과적인 통제입니다. 게이트웨이와 사내 모델이 그 경로가 됩니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>민감 데이터가 외부 API로 나감</td><td>앱이 게이트웨이를 우회, 대체 경로</td><td>외부 API 직접 접속 차단(방화벽), 대체 규칙</td></tr>
+    <tr><td>모델이 시스템 지시문을 노출</td><td>주입 공격, 지시문에 비밀 포함</td><td>지시문에 비밀 넣지 않기, 출력 검사</td></tr>
+    <tr><td>가드레일 오탐으로 업무 불가</td><td>과한 패턴, 업무 용어 오인</td><td>오탐 사례 수집, 규칙 조정</td></tr>
+    <tr><td>감사 로그에 개인정보 원문</td><td>요청 본문 통째 기록</td><td>로그 마스킹, 접근 분리</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
