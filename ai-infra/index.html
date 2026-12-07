@@ -121,6 +121,93 @@
     <tr><td>GPU를 샀는데 사용률이 낮음</td><td>서빙 엔진·배칭 설정 미흡, 수요 예측 실패</td><td>4·10강</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 2강 ============ -->
+<article id="a2" data-num="2" data-part="1부 · 흐름과 원리" data-short="운영자를 위한 LLM 원리" data-desc="토큰, 컨텍스트, prefill과 decode, KV 캐시, 모델 크기와 메모리">
+  <p class="part">1부 · 흐름과 원리</p>
+  <h2><span class="num">2</span>운영자를 위한 LLM 원리</h2>
+  <p class="lede">LLM은 “지금까지의 글 다음에 올 토큰 하나”를 반복해서 맞히는 기계입니다. 이 한 문장에서 운영의 거의 모든 특성이 나옵니다. 답이 한 글자씩 흘러나오는 이유, 긴 대화일수록 느리고 비싼 이유, GPU 메모리가 먼저 바닥나는 이유.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="요청 처리의 두 단계. prefill 단계에서 입력 토큰 전체를 한 번에 처리해 KV 캐시를 만들고 첫 토큰을 낸다. decode 단계에서는 토큰을 하나씩 만들며 KV 캐시가 계속 늘어난다">
+      <rect x="20" y="40" width="430" height="150" rx="12" class="zg"/>
+      <text x="36" y="66" class="bd">① prefill: 입력 전체를 한 번에</text>
+      <g class="mo" style="font-size:11.5px">
+        <rect x="40" y="82" width="56" height="28" rx="4" class="n"/><text x="68" y="101" class="c">주문</text>
+        <rect x="100" y="82" width="56" height="28" rx="4" class="n"/><text x="128" y="101" class="c">이</text>
+        <rect x="160" y="82" width="56" height="28" rx="4" class="n"/><text x="188" y="101" class="c">실패</text>
+        <rect x="220" y="82" width="56" height="28" rx="4" class="n"/><text x="248" y="101" class="c">하는</text>
+        <rect x="280" y="82" width="56" height="28" rx="4" class="n"/><text x="308" y="101" class="c">이유</text>
+        <rect x="340" y="82" width="56" height="28" rx="4" class="n"/><text x="368" y="101" class="c">는</text>
+      </g>
+      <text x="36" y="136" style="font-size:12.5px">계산이 많다 (병렬로 한꺼번에) → GPU 연산 한계</text>
+      <text x="36" y="158" style="font-size:12.5px">입력이 길수록 첫 토큰이 늦다 → <tspan class="bd">TTFT</tspan></text>
+      <text x="36" y="180" class="sm">결과: 토큰마다 K·V 값을 KV 캐시에 저장</text>
+
+      <rect x="500" y="40" width="480" height="150" rx="12" class="zp"/>
+      <text x="516" y="66" class="bd">② decode: 한 토큰씩 반복</text>
+      <g class="mo" style="font-size:11.5px">
+        <rect x="520" y="82" width="70" height="28" rx="4" class="ne"/><text x="555" y="101" class="c w">커넥션</text>
+        <rect x="600" y="82" width="70" height="28" rx="4" class="ne"/><text x="635" y="101" class="c w">풀</text>
+        <rect x="680" y="82" width="70" height="28" rx="4" class="ne"/><text x="715" y="101" class="c w">고갈</text>
+        <rect x="760" y="82" width="70" height="28" rx="4" class="ne"/><text x="795" y="101" class="c w">때문</text>
+        <text x="850" y="101" class="mo">…</text>
+      </g>
+      <text x="516" y="136" style="font-size:12.5px">토큰 하나마다 모델 전체 가중치를 다시 읽음</text>
+      <text x="516" y="158" style="font-size:12.5px">→ GPU 메모리 대역폭 한계 → <tspan class="bd">토큰 간격(TPOT)</tspan></text>
+      <text x="516" y="180" class="sm">출력이 길수록 오래 걸리고, KV 캐시도 계속 커진다</text>
+      <path d="M450 115H498" class="lg"/>
+
+      <rect x="20" y="210" width="960" height="104" rx="12" class="zn"/>
+      <text x="36" y="236" class="bd">GPU 메모리에 올라가는 것</text>
+      <rect x="36" y="250" width="420" height="30" rx="4" class="kb"/><text x="246" y="270" class="kt">모델 가중치 (고정) · 8B·16비트 ≈ 16 GB</text>
+      <rect x="456" y="250" width="380" height="30" rx="4" class="ne"/><text x="646" y="270" class="c w" style="font-size:12px;font-weight:600">KV 캐시 (요청 수 × 길이에 비례)</text>
+      <rect x="836" y="250" width="60" height="30" rx="4" class="zp"/><text x="866" y="270" class="c sm">작업</text>
+      <text x="36" y="302" class="sm">남는 메모리가 곧 “동시에 처리할 수 있는 요청 수 × 길이”를 정한다. 그래서 컨텍스트 길이 설정이 동시 처리량과 맞바꿈이다.</text>
+    </svg></div>
+    <figcaption>LLM 서버의 성능은 두 단계로 나눠 봐야 합니다. 입력을 읽는 prefill은 연산이 병목이라 <b>첫 토큰까지의 시간</b>을, 한 글자씩 쓰는 decode는 메모리 대역폭이 병목이라 <b>토큰 사이의 간격</b>을 정합니다. 그리고 그 사이 대화마다 쌓이는 KV 캐시가 GPU 메모리를 먹습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>토큰</b>: 모델이 다루는 글 조각. 영어는 대략 단어의 3/4, 한국어는 모델(토크나이저)에 따라 한 글자가 1토큰 이상인 경우도 많아 같은 내용이 영어보다 토큰이 더 듭니다. 과금, 속도, 한도가 모두 토큰 단위입니다.</li>
+    <li><b>컨텍스트 윈도</b>: 한 번에 볼 수 있는 입력+출력 토큰의 최대치. 대화 기록, RAG 문서, 시스템 지시가 모두 여기에 들어갑니다. 길게 넣을수록 느리고 비쌉니다.</li>
+    <li><b>KV 캐시</b>: 앞서 읽은 토큰들의 중간 계산 결과를 저장해 두는 메모리. 이게 없으면 토큰 하나 만들 때마다 처음부터 다시 계산해야 합니다. 토큰당 크기 ≈ 2 × 층 수 × KV 헤드 수 × 헤드 차원 × 바이트. 예: 8B급 모델(32층, KV 헤드 8, 차원 128, 16비트)이면 토큰당 약 128 KB, 8천 토큰 대화 하나에 약 1 GB.</li>
+    <li><b>모델 크기와 메모리</b>: 가중치 메모리 ≈ 파라미터 수 × 바이트. 16비트면 8B → 약 16 GB, 70B → 약 140 GB(GPU 여러 장 필요). 4비트 양자화하면 약 1/4로 줄어듭니다(4강).</li>
+    <li><b>샘플링 설정</b>: temperature(무작위성), top_p, max_tokens(출력 상한). 운영자 관점에서 max_tokens는 <b>최악의 응답시간과 비용의 상한</b>입니다. 반드시 걸어 둡니다.</li>
+    <li><b>스트리밍</b>: 토큰이 만들어지는 대로 SSE(Server-Sent Events)로 흘려보냅니다. 사용자 체감은 좋지만, 중간 프록시의 버퍼링·타임아웃 설정이 맞지 않으면 끊기거나 한꺼번에 나옵니다(5강).</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>KV 캐시는 WAS의 <b>세션 메모리</b>와 닮았습니다. 사용자(요청)마다 메모리를 차지하고, 길게 머물수록 많이 쓰고, 다 차면 새 사용자를 받을 수 없습니다. 힙이 차면 GC와 OOM이 나듯, KV 캐시가 차면 서빙 엔진은 요청을 대기열에 세우거나 진행 중인 요청을 밀어냅니다(preemption). 또 하나, WAS 요청은 보통 수십~수백 ms지만 LLM 요청은 <b>수 초~수십 초</b>입니다. 타임아웃, 커넥션 유지, 동시성 계산의 기준을 모두 다시 잡아야 합니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">OpenAI 호환 API 요청 — 운영자가 볼 필드 (대부분의 서빙 엔진·게이트웨이 공통)</div><pre>POST /v1/chat/completions
+{
+  "model": "llama-3.1-8b-instruct",
+  "messages": [
+    {"role": "system", "content": "사내 운영 도우미. 근거를 붙여 답한다."},
+    {"role": "user",   "content": "주문 API 5xx가 늘었다. 무엇부터 볼까?"}
+  ],
+  "max_tokens": 512,        # 응답시간·비용 상한
+  "temperature": 0.2,       # 운영 용도는 낮게
+  "stream": true            # SSE로 토큰 단위 전송
+}
+# 응답의 usage: prompt_tokens, completion_tokens → 과금·용량의 기본 단위</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“모델이 느리다”는 신고의 상당수는 <b>입력이 길어서</b>입니다. 대화 기록을 통째로 매번 다시 보내거나, RAG가 문서를 20개씩 붙이면 prefill이 길어져 첫 글자가 늦게 나옵니다. 응답시간을 볼 때는 항상 요청의 입력·출력 토큰 수를 같이 보세요. WAS에서 응답시간과 함께 요청 크기를 보던 것과 같습니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>첫 글자가 늦게 나옴</td><td>긴 입력(prefill), 대기열</td><td>prompt_tokens, 대기 중 요청 수</td></tr>
+    <tr><td>글자가 띄엄띄엄 나옴</td><td>동시 요청 과다, 배치 과밀</td><td>토큰 간격(TPOT), 실행 중 요청 수</td></tr>
+    <tr><td>응답이 중간에 잘림</td><td>max_tokens 도달, 컨텍스트 초과</td><td>finish_reason (length)</td></tr>
+    <tr><td>한국어 요청만 비용이 큼</td><td>토크나이저 효율 차이</td><td>같은 문장의 토큰 수 비교</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
