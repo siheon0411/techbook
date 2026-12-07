@@ -772,6 +772,70 @@ terraform plan -detailed-exitcode     # 정기 드리프트 점검: 종료 코�
     <p>“이전하고 느려졌다”는 민원에 반박하려면 <b>이전 전 기준선</b>이 있어야 합니다. 온프렘에서 측정해 둔 응답시간 분포가 없으면 체감 싸움이 됩니다. 그리고 숨은 의존성은 대개 배치에서 나옵니다. 새벽에 다른 시스템으로 FTP를 보내던 크론 하나가 고정 IP 허용 목록에 묶여 있는 식이죠.</p>
   </div>
 </article>
+
+<!-- ============ 11강 ============ -->
+<article id="c11" data-num="11" data-part="5부 · 운영" data-short="비용과 FinOps" data-desc="과금 구조, 약정과 스팟, 태그, 낭비 찾기">
+  <p class="part">5부 · 운영</p>
+  <h2><span class="num">11</span>비용과 FinOps</h2>
+  <p class="lede">온프렘에서 비용은 예산 시즌의 일이었지만, 클라우드에서는 <b>매시간 쌓이는 운영 지표</b>입니다. FinOps는 엔지니어링·재무·비즈니스가 함께 비용을 보고 결정하는 방식이고, 운영자의 몫은 “무엇이 돈을 쓰는지 보이게 하고 낭비를 없애는 것”입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="웹 서비스 월 청구서 예시의 항목별 비중과, 같은 서버를 온디맨드, 약정, 스팟으로 살 때의 상대 가격">
+      <text x="20" y="30" class="bd">웹 서비스 월 청구서의 흔한 모양 (예시)</text>
+      <rect x="20" y="44" width="380" height="34" class="ne"/><text x="30" y="66" class="w" style="font-size:12px">컴퓨팅 (VM · 노드) 38%</text>
+      <rect x="400" y="44" width="210" height="34" class="zg"/><text x="410" y="66" style="font-size:12px">DB 21%</text>
+      <rect x="610" y="44" width="130" height="34" class="zp"/><text x="618" y="66" style="font-size:12px">전송·NAT 13%</text>
+      <rect x="740" y="44" width="100" height="34" class="zn"/><text x="748" y="66" style="font-size:12px">저장 10%</text>
+      <rect x="840" y="44" width="90" height="34" class="n"/><text x="848" y="66" style="font-size:12px">로그 9%</text>
+      <rect x="930" y="44" width="50" height="34" class="zn"/><text x="934" y="66" style="font-size:11px">기타</text>
+      <text x="20" y="102" class="sm">온프렘에서 공짜처럼 느껴지던 전송·로그·NAT가 합쳐 20%를 넘기 쉽다</text>
+
+      <text x="20" y="150" class="bd">같은 서버 1년, 사는 방법에 따라 (대략적 비율)</text>
+      <text x="20" y="186" style="font-size:13px">온디맨드</text><rect x="140" y="172" width="600" height="22" rx="4" class="zp"/><text x="750" y="188" class="sm">100 · 언제든 켜고 끔</text>
+      <text x="20" y="222" style="font-size:13px">1~3년 약정</text><rect x="140" y="208" width="360" height="22" rx="4" class="ne"/><text x="510" y="224" class="sm">약 40~70 · 꾸준한 기본 부하</text>
+      <text x="20" y="258" style="font-size:13px">스팟</text><rect x="140" y="244" width="180" height="22" rx="4" class="zg"/><text x="330" y="260" class="sm">약 10~40 · 회수될 수 있음 · 배치·워커</text>
+      <text x="20" y="290" class="sm">비율은 서비스·기간·지역에 따라 크게 다르다. 실제 숫자는 각 사 계산기로 확인한다.</text>
+    </svg></div>
+    <figcaption>위의 비중은 감을 잡기 위한 예시입니다. 핵심은 두 가지입니다. 컴퓨팅만 보면 안 되고(전송·로그·NAT 같은 숨은 항목), 같은 자원도 사는 방법(약정·스팟)에 따라 값이 크게 달라진다는 것.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>가시성 먼저</b>: 모든 자원에 <code>service</code>, <code>env</code>, <code>owner</code> 태그를 강제합니다. 태그 없는 자원은 만들 수 없게 정책으로 막는 곳도 많습니다. 태그가 있어야 “어느 서비스가 얼마”를 볼 수 있습니다.</li>
+    <li><b>낭비의 단골</b>: 꺼지지 않은 개발·테스트 자원, 아무도 안 쓰는 디스크와 스냅샷, 과하게 큰 인스턴스(CPU 10% 미만), 붙어 있지 않은 고정 IP, 무기한 보관되는 로그.</li>
+    <li><b>적정 크기(right-sizing)</b>: 2~4주 사용량을 보고 한 단계 작게. WAS는 메모리가 기준이라 CPU만 보고 줄이면 OOM이 납니다(트랙 1의 3강).</li>
+    <li><b>약정과 스팟</b>: 늘 켜져 있는 기본 부하는 약정(예약 인스턴스, Savings Plans 등), 들쭉날쭉한 부분은 온디맨드, 중단돼도 되는 작업은 스팟.</li>
+    <li><b>예산과 이상 탐지</b>: 계정·서비스별 예산 알림과 비용 이상 탐지를 켭니다. 키 유출 채굴이나 잘못된 반복 호출을 며칠이 아니라 몇 시간 안에 잡을 수 있습니다.</li>
+    <li><b>단위 비용</b>: 총액보다 “주문 1건당 인프라 비용”, “사용자 1명당 비용” 같은 단위 비용을 추적하면 성장과 낭비를 구분할 수 있습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘에서는 이미 산 서버를 놀리는 것이 낭비였고, 클라우드에서는 <b>켜 둔 채 잊는 것</b>이 낭비입니다. 온프렘은 피크에 맞춰 5년치를 미리 사 두었기 때문에 평소엔 남는 게 정상이었지만, 클라우드는 남는 만큼 매달 돈이 나갑니다. 그래서 온프렘의 “넉넉하게 잡아 두자”는 습관이 클라우드에서 가장 비싼 습관이 됩니다. 반대로 온프렘 전기료·상면료·인건비가 클라우드 비교에서 자주 빠진다는 점도 공정하게 봐야 합니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">태그 강제와 개발 환경 야간 종료 (개념)</div><pre># Terraform: 모든 리소스에 기본 태그
+provider "aws" {
+  region = "ap-northeast-2"
+  default_tags { tags = { service = "shop", env = "dev", owner = "mw-team" } }
+}
+
+# 개발 환경: 평일 20시 종료, 8시 기동 (오토스케일링 예약)
+#   desired 0  @ cron(0 11 ? * MON-FRI *)   # UTC 11시 = 한국 20시
+#   desired 2  @ cron(0 23 ? * SUN-THU *)   # UTC 23시 = 한국 다음날 08시</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>비용 절감 1순위는 대개 <b>개발·검증 환경을 밤과 주말에 끄는 것</b>입니다. 일주일 168시간 중 실제 쓰는 시간은 50시간 안팎이라, 이것만으로 그 환경 컴퓨팅 비용이 절반 넘게 줄어듭니다. 두 번째는 로그 보관 기간입니다. “혹시 몰라 전부 무기한”이 가장 비싼 설정입니다.</p>
+  </div>
+
+  <h3>자주 나는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>청구서가 갑자기 두 배</td><td>키 유출, 루프 호출, 전송량 급증</td><td>비용 이상 탐지, 서비스·리전별 일별 비용</td></tr>
+    <tr><td>어느 팀 비용인지 모름</td><td>태그 누락</td><td>태그 정책, 미태그 자원 목록</td></tr>
+    <tr><td>NAT·전송료가 컴퓨팅만큼 나옴</td><td>대용량 트래픽이 NAT·리전 간 경유</td><td>VPC 엔드포인트, 같은 AZ 배치(3강)</td></tr>
+    <tr><td>약정을 샀는데 절감이 안 보임</td><td>약정과 실제 사용 인스턴스 불일치</td><td>약정 활용률 보고서</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
