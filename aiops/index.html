@@ -636,6 +636,74 @@ inhibit_rules:
     <tr><td>윗선 전화로 작업자가 계속 끊김</td><td>소통 담당 없음</td><td>소통 역할 분리, 공지 주기 약속</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 8강 ============ -->
+<article id="o8" data-num="8" data-part="4부 · AIOps" data-short="이상 탐지" data-desc="정적 임계치의 한계, 기준선과 계절성, 노이즈 줄이기">
+  <p class="part">4부 · AIOps</p>
+  <h2><span class="num">8</span>이상 탐지: “평소와 다르다”를 기계가 알아채게</h2>
+  <p class="lede">고정 임계치는 월요일 아침 피크에 오탐을 내고, 새벽에 트래픽이 반토막 나는 진짜 이상은 놓칩니다. 이상 탐지는 <b>시간대·요일별 평소 모양(기준선)</b>을 배우고, 거기서 크게 벗어날 때만 알리는 방식입니다. AIOps의 첫 계단이자 가장 효과가 확실한 부분입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="하루 요청량 그래프에서 고정 임계치는 아침 피크에 오탐을 내고 새벽의 급감은 놓치는 반면, 계절성을 반영한 기준선 띠는 새벽 급감만 이상으로 잡는다">
+      <text x="20" y="28" class="bd">하루 요청량 (실선) · 평소 범위 띠 · 고정 임계치 (점선)</text>
+      <path d="M60 250H960" class="ld"/>
+      <text x="60" y="270" class="sm">00시</text><text x="285" y="270" class="sm c">06시</text><text x="510" y="270" class="sm c">12시</text><text x="735" y="270" class="sm c">18시</text><text x="960" y="270" class="sm e">24시</text>
+      <path d="M60 222 C150 230 230 232 285 215 C340 190 380 110 440 95 C500 85 560 100 620 105 C690 110 740 92 790 110 C860 140 920 200 960 220 L960 180 C920 160 860 100 790 72 C740 55 690 72 620 66 C560 62 500 48 440 56 C380 70 340 150 285 178 C230 196 150 194 60 186Z" class="zg"/>
+      <path d="M60 205 C150 212 230 214 285 198 C340 172 380 92 440 76 C500 66 560 82 620 86 C690 92 740 75 790 92 C860 122 920 182 960 200" class="ld" style="stroke:var(--em)"/>
+      <path d="M60 205 C120 210 140 212 150 211 C165 210 172 244 185 246 C198 246 205 214 230 212 C260 208 275 200 285 196 C340 168 380 88 440 70 C470 62 480 64 500 66" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M60 80H960" style="stroke:var(--hot);stroke-width:1.6;stroke-dasharray:7 5;fill:none"/>
+      <text x="955" y="74" class="e sm hot">고정 임계치 “요청 급증”</text>
+      <circle cx="440" cy="70" r="16" style="fill:none;stroke:var(--hot);stroke-width:1.6"/><circle cx="500" cy="66" r="4" class="kb"/><text x="508" y="100" class="sm">지금</text>
+      <text x="600" y="42" class="sm hot">← 고정 임계치: 출근 피크마다 오탐</text>
+      <text x="600" y="58" class="sm emt">← 기준선: 평소 모양이라 정상</text>
+      <circle cx="185" cy="240" r="16" style="fill:none;stroke:var(--em);stroke-width:2"/>
+      <text x="200" y="292" class="c sm emt">03시 급감: 띠 밖 → 이상 (고정 임계치는 못 잡음)</text>
+    </svg></div>
+    <figcaption>초록 띠가 “이 요일 이 시간대의 평소 범위”입니다. 새벽 3시의 급감은 숫자로는 작지만 평소 모양과 크게 다릅니다. 로그인 장애나 결제 연동 끊김은 이렇게 <b>요청이 줄어드는 모양</b>으로 먼저 나타나는 일이 많습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>계절성</b>: 하루 주기(출퇴근), 주 주기(월요일 피크), 월 주기(월말 정산), 연 주기(명절, 연말정산). 기준선은 최소 2~4주의 데이터로 이런 주기를 배워야 합니다.</li>
+    <li><b>단순한 방법부터</b>: 지난주 같은 시간과 비교(<code>offset 1w</code>), 최근 몇 주 같은 시간대의 평균±표준편차, 이동 중앙값. 대부분의 운영 지표는 이것만으로도 고정 임계치보다 훨씬 낫습니다.</li>
+    <li><b>통계·ML 방법</b>: 계절 분해(STL), Holt-Winters·Prophet 같은 예측 모델, 여러 지표를 함께 보는 다변량 모델. 상용 APM·관측 제품의 “이상 탐지” 기능은 대개 이런 방법의 조합입니다.</li>
+    <li><b>어디에 걸까</b>: 사용자 증상(요청량, 에러율, p95)에 먼저. CPU처럼 원래 들쭉날쭉한 원인 지표에 걸면 오탐만 늘어납니다.</li>
+    <li><b>알려진 예외</b>: 배포, 점검, 이벤트 오픈, 명절처럼 평소와 다른 것이 정상인 때는 달력으로 알려 주거나 그 구간을 학습에서 뺍니다.</li>
+    <li><b>노이즈 줄이기</b>: 한 번 튄 점이 아니라 “N분 중 M분 이상 벗어남”, 여러 지표가 함께 벗어남 같은 조건으로 확신이 쌓였을 때만 알립니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>숙련된 운영자는 이미 머릿속에 기준선을 갖고 있습니다. “월요일 9시에 TPS 2,000은 정상, 일요일 9시에 2,000이면 뭔가 이상하다”. 이상 탐지는 그 감각을 <b>지표 수천 개에 대해 기계가 대신</b> 갖게 하는 일입니다. 다만 기계는 이벤트 일정이나 배포를 모르므로, 사람의 맥락(달력, 변경 이력)을 넣어 줘야 숙련자의 감각에 가까워집니다. 고정 임계치를 다 없애는 것도 아닙니다. 디스크 100%처럼 절대 넘으면 안 되는 선은 그대로 둡니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">PromQL — 최근 3주 같은 시간대 평균에서 3표준편차 이상 벗어남 (요지)</div><pre># 1) 기록 규칙: 5분 요청량
+- record: job:req:rate5m
+  expr: sum by (service) (rate(http_server_requests_seconds_count[5m]))
+
+# 2) 지난 1·2·3주 같은 시각 값의 평균과 표준편차로 z-점수
+- alert: RequestVolumeAnomaly
+  expr: |
+    abs(
+      job:req:rate5m
+      - avg_over_time(job:req:rate5m[30m] offset 1w)                # 단순화: 1주 전 기준
+    ) / clamp_min(stddev_over_time(job:req:rate5m[30m] offset 1w), 1) &gt; 3
+  for: 15m                                                          # 15분 지속 시에만
+  labels: { severity: ticket }</pre></div>
+  <p style="font-size:14px;color:var(--mute)">실무에서는 1·2·3주 전 값을 각각 기록 규칙으로 만들어 평균을 내거나, Grafana·상용 제품의 이상 탐지 기능, 별도 예측 작업(파이썬 배치)을 씁니다. 위 식은 원리를 보여 주는 최소형입니다.</p>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>이상 탐지를 처음 켜면 첫 주는 <b>티켓 등급</b>으로만 두고 사람 호출에 쓰지 마세요. 한 주 동안 울린 것을 보며 “진짜 이상이었나”를 표시하면, 그게 곧 이 시스템의 평가 데이터가 됩니다. 정답 표시가 쌓이면 민감도를 조정할 근거가 생기고, 사람들도 결과를 믿기 시작합니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>명절·이벤트 때 이상 알림 폭주</td><td>알려진 예외를 모름</td><td>이벤트 달력 연동, 억제 구간</td></tr>
+    <tr><td>장애 뒤 일주일간 오탐</td><td>장애 구간이 기준선에 학습됨</td><td>장애 구간 제외, 중앙값 등 강건한 통계</td></tr>
+    <tr><td>새 서비스는 탐지가 안 됨</td><td>학습 데이터 부족</td><td>첫 2~4주는 고정 임계치 병행</td></tr>
+    <tr><td>트래픽 적은 서비스에서 계속 오탐</td><td>작은 숫자의 변동이 큼</td><td>최소 요청 수 조건, 긴 창</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
