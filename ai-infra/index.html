@@ -784,6 +784,86 @@ review:      새 도구 추가 시 보안 검토</pre></div>
     <tr><td>감사 로그에 개인정보 원문</td><td>요청 본문 통째 기록</td><td>로그 마스킹, 접근 분리</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 10강 ============ -->
+<article id="a10" data-num="10" data-part="4부 · 운영" data-short="용량과 비용" data-desc="TTFT·토큰 간격·처리량, 부하 시험, GPU 수 계산, API와 자체 호스팅 비용 비교">
+  <p class="part">4부 · 운영</p>
+  <h2><span class="num">10</span>용량과 비용</h2>
+  <p class="lede">“GPU 몇 장 사야 해요?”라는 질문에 답하려면 TPS 대신 <b>동시 사용자, 입력·출력 길이, 목표 지연</b>을 알아야 합니다. LLM은 동시 요청을 늘리면 전체 처리량은 오르지만 사용자 한 명의 속도는 떨어집니다. 이 맞바꿈 곡선 위에서 서비스의 자리를 고르는 것이 용량 계획입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="동시 요청 수가 늘수록 GPU 전체 처리량(초당 토큰)은 오르다 평평해지고, 사용자 한 명이 받는 초당 토큰은 떨어진다. 목표 지연을 만족하는 가장 높은 동시성 지점이 운영점이다">
+      <text x="20" y="28" class="bd">GPU 1개 복제의 처리량 곡선 (모양 예시)</text>
+      <path d="M80 280H620" class="ld"/><path d="M80 280V50" class="ld"/>
+      <text x="350" y="304" class="c sm">동시 요청 수 →</text>
+      <text x="40" y="60" class="sm">높음</text>
+      <path d="M80 270C140 200 200 140 280 110C360 85 460 75 610 72" class="lg" style="marker-end:none"/>
+      <text x="612" y="64" class="e sm emt bd">전체 처리량 (tokens/s)</text>
+      <path d="M80 70C160 80 220 100 280 130C360 170 460 220 610 250" style="stroke:var(--hot);stroke-width:2.4;fill:none"/>
+      <text x="612" y="274" class="e sm hot bd">사용자 1명 체감 속도</text>
+      <path d="M80 160H620" style="stroke:var(--hot);stroke-width:1;stroke-dasharray:3 4;fill:none"/>
+      <text x="84" y="154" class="sm hot">목표: 사용자당 초당 20토큰 이상</text>
+      <path d="M340 50V280" class="ld"/>
+      <circle cx="340" cy="160" r="6" class="kb"/>
+      <text x="332" y="196" class="e bd" style="font-size:12.5px">운영점</text>
+      <text x="332" y="214" class="e sm">목표를 지키는 최대 동시성</text>
+
+      <rect x="660" y="40" width="320" height="250" rx="12" class="zn"/>
+      <text x="676" y="66" class="bd">LLM 지표 4가지</text>
+      <text x="676" y="96" class="bd" style="font-size:12.5px">TTFT</text><text x="736" y="96" style="font-size:12.5px">첫 토큰까지 시간</text>
+      <text x="676" y="114" class="sm">입력 길이 · 대기열에 민감 · 체감의 핵심</text>
+      <text x="676" y="144" class="bd" style="font-size:12.5px">TPOT</text><text x="736" y="144" style="font-size:12.5px">토큰 사이 간격</text>
+      <text x="676" y="162" class="sm">동시성 · 배치 크기에 민감 · 읽는 속도</text>
+      <text x="676" y="192" class="bd" style="font-size:12.5px">처리량</text><text x="736" y="192" style="font-size:12.5px">GPU당 초당 출력 토큰</text>
+      <text x="676" y="210" class="sm">비용 효율의 기준</text>
+      <text x="676" y="240" class="bd" style="font-size:12.5px">굿풋</text><text x="736" y="240" style="font-size:12.5px">목표 지연을 지킨 처리량</text>
+      <text x="676" y="258" class="sm">“빨랐던 요청만” 센 처리량</text>
+    </svg></div>
+    <figcaption>오른쪽 끝까지 몰아붙이면 GPU 효율은 최고지만 사용자는 느리다고 느낍니다. 목표(예: 첫 토큰 2초 안, 초당 20토큰 이상)를 정하고, 그 목표를 지키는 가장 높은 동시성을 <b>부하 시험으로 찾아</b> 복제 하나의 용량으로 삼습니다. 필요한 GPU 수 = 피크 동시 요청 ÷ 복제당 용량.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>수요 정리</b>: 피크 시간 동시 사용자, 사용자당 분당 요청, 요청의 입력·출력 토큰 분포(평균이 아니라 p50·p95). 챗봇, 요약 배치, 에이전트는 모양이 전혀 다르므로 따로 셉니다.</li>
+    <li><b>부하 시험</b>: 실제 길이 분포를 흉내 낸 요청으로 동시성을 계단식으로 올리며 TTFT·TPOT·처리량을 기록합니다. 서빙 엔진에 딸린 벤치마크 도구나 범용 부하 도구를 쓰고, <b>같은 엔진 버전·설정</b>으로 재야 의미가 있습니다.</li>
+    <li><b>계산 예</b>: 부하 시험에서 복제 하나(GPU 1장)가 목표를 지키며 동시 24요청을 처리했다면, 피크 동시 요청 150에는 7복제가 필요하고, 장애·배포 여유(N+1)와 증가분을 더해 8~9장을 잡습니다. 숫자는 모델·GPU·길이마다 달라지므로 반드시 직접 잽니다.</li>
+    <li><b>API vs 자체 호스팅</b>: API는 토큰당 과금이라 사용량에 비례하고, 자체 호스팅은 GPU가 놀아도 비용이 나갑니다. 사용량이 적거나 들쭉날쭉하면 API가, 많고 꾸준하며 데이터 제약이 있으면 자체 호스팅이 유리해지는 경향입니다. GPU 비용에는 전력·냉각·운영 인력까지 넣어 비교합니다(트랙 3의 11강).</li>
+    <li><b>비용 줄이기</b>: 작은 모델로 충분한 업무는 작은 모델로(라우팅), 긴 공통 프롬프트는 프리픽스 캐싱, 반복 질문은 캐시, 급하지 않은 대량 작업은 야간 배치(사용 낮은 시간대 GPU 활용, API의 배치 할인), max_tokens 상한.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>WAS 용량 계획은 “목표 TPS와 응답시간에서 서버 한 대가 몇 TPS를 처리하나”를 성능 시험으로 재고, 피크와 여유율로 대수를 정했습니다(트랙 1의 4강). 방법은 같습니다. 단위가 <b>요청에서 토큰으로</b>, 측정값이 <b>응답시간 하나에서 TTFT와 TPOT 둘로</b>, 그리고 서버 한 대 단가가 <b>몇 배~수십 배</b>로 바뀌었을 뿐입니다. 단가가 큰 만큼 “일단 넉넉히”의 대가가 크고, 부하 시험을 건너뛴 용량 계획은 바로 예산 사고가 됩니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">용량 계획 한 장 (예시 숫자)</div><pre>서비스: 사내 운영 도우미 (챗 + RAG)
+수요   : 피크 동시 요청 150 · 입력 p95 6천 토큰 (RAG 포함) · 출력 p95 600 토큰
+목표   : TTFT p95 ≤ 2s, 사용자당 ≥ 20 tokens/s
+모델   : 8B급, FP8 양자화 (평가 통과, 8강)
+부하 시험: GPU 1장 복제당 목표 만족 최대 동시 24
+계산   : 150 ÷ 24 = 6.25 → 7복제 + N+1 = 8 → 성장 6개월분 포함 9장
+대안   : 같은 수요를 외부 API로 → 월 토큰 수 × 단가로 비교 (데이터 등급 허용 시)
+지표   : 대기 요청 수, KV 캐시 사용률, TTFT/TPOT p95, GPU 사용률 → 트랙 4로 수집</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>GPU 사용률(<code>nvidia-smi</code>의 utilization)이 높다고 효율적인 것은 아닙니다. 그 값은 “GPU가 뭔가 하고 있던 시간 비율”이라, 배치가 작아도 100% 가까이 나옵니다. 효율은 <b>GPU당 초당 출력 토큰</b>과 <b>목표를 지킨 처리량(굿풋)</b>으로 보세요. WAS에서 CPU 사용률이 아니라 TPS와 응답시간으로 성능을 판단하던 것과 같습니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>오픈 첫날 대기열 폭증</td><td>평균 길이로 계산, 부하 시험 없음</td><td>길이 p95 기준 재시험, 임시 대체 경로</td></tr>
+    <tr><td>GPU가 밤에 놀고 낮에 모자람</td><td>온라인·배치 한 풀에 섞임</td><td>배치 작업 야간 이동, 우선순위 큐</td></tr>
+    <tr><td>API 비용이 예상의 몇 배</td><td>긴 컨텍스트, 에이전트 반복, 출력 상한 없음</td><td>팀·기능별 토큰 사용량(5강), max_tokens</td></tr>
+    <tr><td>GPU 사용률 100%인데 느림</td><td>KV 캐시 포화, 과한 동시성</td><td>대기 수, TPOT, max-num-seqs</td></tr>
+  </tbody></table></div>
+
+  <h3>트랙 5를 마치며</h3>
+  <ul class="k">
+    <li>AI 인프라는 새로운 세계가 아니라 <b>익숙한 구조의 새 버전</b>입니다. 관문(Gateway), 처리 엔진(서빙), 데이터(벡터 DB), 그리고 관측·배포·보안·용량이라는 운영의 기본기.</li>
+    <li>달라진 것은 단위(토큰), 병목(GPU 메모리), 실패의 모양(200 OK로 틀린 답)입니다. 이 세 가지만 몸에 익히면 트랙 1~4의 경험이 그대로 무기가 됩니다.</li>
+    <li>이 분야는 빠르게 바뀝니다. 이 교재도 계속 고쳐 나가겠습니다. 처음부터 다시 훑어보려면 <a href="../index.html">Techbook 첫 화면</a>으로.</li>
+  </ul>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
