@@ -294,6 +294,99 @@ kubectl describe node gpu-01 | grep -A5 Allocatable   # 쿠버네티스가 아�
     <tr><td>모델 로딩에 수 분</td><td>원격 스토리지에서 수십 GB 내려받기</td><td>로컬 NVMe 캐시, 미리 받아 두기</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 4강 ============ -->
+<article id="a4" data-num="4" data-part="2부 · GPU와 서빙" data-short="모델 서빙" data-desc="서빙 엔진, 연속 배칭, PagedAttention, 양자화, 병렬화">
+  <p class="part">2부 · GPU와 서빙</p>
+  <h2><span class="num">4</span>모델 서빙: GPU 위의 WAS</h2>
+  <p class="lede">모델 파일만 있다고 서비스가 되지 않습니다. 요청을 받아 묶고, GPU 메모리를 나눠 쓰고, 토큰을 흘려보내는 <b>서빙 엔진</b>이 필요합니다. 같은 GPU, 같은 모델이라도 엔진과 설정에 따라 처리량이 몇 배씩 차이 납니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="서빙 엔진 내부: 요청이 대기열에 들어오고 스케줄러가 매 단계마다 실행 중 배치에 새 요청을 끼워 넣는 연속 배칭을 하며, KV 캐시는 작은 블록 단위로 나뉘어 요청별로 할당된다">
+      <rect x="20" y="40" width="180" height="250" rx="12" class="zn"/>
+      <text x="110" y="66" class="c bd">대기열</text>
+      <rect x="40" y="84" width="140" height="30" rx="5" class="n"/><text x="110" y="104" class="c sm" style="fill:var(--ink)">요청 E · 입력 2천</text>
+      <rect x="40" y="122" width="140" height="30" rx="5" class="n"/><text x="110" y="142" class="c sm" style="fill:var(--ink)">요청 F · 입력 300</text>
+      <rect x="40" y="160" width="140" height="30" rx="5" class="n"/><text x="110" y="180" class="c sm" style="fill:var(--ink)">요청 G · 입력 8천</text>
+      <text x="110" y="226" class="c sm">KV 블록이 남으면</text><text x="110" y="244" class="c sm">바로 배치에 합류</text>
+
+      <rect x="250" y="40" width="380" height="250" rx="12" class="zg"/>
+      <text x="266" y="66" class="bd">스케줄러: 연속 배칭</text>
+      <text x="266" y="88" class="sm">한 단계(step) = 배치 안 모든 요청이 토큰 1개씩 진행</text>
+      <g style="font-size:12px">
+        <text x="266" y="118" class="mo">A</text><rect x="290" y="106" width="260" height="16" rx="3" class="ne"/><text x="560" y="119" class="sm">끝 → 자리 반납</text>
+        <text x="266" y="146" class="mo">B</text><rect x="290" y="134" width="320" height="16" rx="3" class="ne"/>
+        <text x="266" y="174" class="mo">C</text><rect x="290" y="162" width="140" height="16" rx="3" class="ne"/><text x="440" y="175" class="sm">끝</text>
+        <text x="266" y="202" class="mo">D</text><rect x="290" y="190" width="320" height="16" rx="3" class="ne"/>
+        <text x="266" y="230" class="mo">F</text><rect x="450" y="218" width="160" height="16" rx="3" class="hb"/><text x="440" y="231" class="e sm hot">C 자리에 바로</text>
+        <text x="266" y="258" class="mo">E</text><rect x="570" y="246" width="40" height="16" rx="3" class="hb"/><text x="560" y="259" class="e sm hot">A 자리에</text>
+      </g>
+      <text x="440" y="282" class="c sm">끝난 요청 자리를 기다리지 않고 바로 채운다 → GPU가 놀지 않음</text>
+      <path d="M200 150H248" class="l"/>
+
+      <rect x="680" y="40" width="300" height="250" rx="12" class="n"/>
+      <text x="696" y="66" class="bd">KV 캐시 블록 (PagedAttention)</text>
+      <g>
+        <rect x="700" y="82"  width="40" height="28" rx="3" class="ne"/><rect x="744" y="82"  width="40" height="28" rx="3" class="ne"/><rect x="788" y="82"  width="40" height="28" rx="3" class="zp"/><rect x="832" y="82"  width="40" height="28" rx="3" class="ne"/><rect x="876" y="82"  width="40" height="28" rx="3" class="zg"/><rect x="920" y="82"  width="40" height="28" rx="3" class="zp"/>
+        <rect x="700" y="114" width="40" height="28" rx="3" class="zp"/><rect x="744" y="114" width="40" height="28" rx="3" class="zg"/><rect x="788" y="114" width="40" height="28" rx="3" class="ne"/><rect x="832" y="114" width="40" height="28" rx="3" class="zn"/><rect x="876" y="114" width="40" height="28" rx="3" class="zn"/><rect x="920" y="114" width="40" height="28" rx="3" class="zg"/>
+        <rect x="700" y="146" width="40" height="28" rx="3" class="zn"/><rect x="744" y="146" width="40" height="28" rx="3" class="zn"/><rect x="788" y="146" width="40" height="28" rx="3" class="zn"/><rect x="832" y="146" width="40" height="28" rx="3" class="zn"/><rect x="876" y="146" width="40" height="28" rx="3" class="zn"/><rect x="920" y="146" width="40" height="28" rx="3" class="zn"/>
+      </g>
+      <rect x="700" y="190" width="14" height="14" class="ne"/><text x="720" y="202" class="sm">요청 B</text>
+      <rect x="780" y="190" width="14" height="14" class="zp"/><text x="800" y="202" class="sm">요청 D</text>
+      <rect x="860" y="190" width="14" height="14" class="zg"/><text x="880" y="202" class="sm">요청 F</text>
+      <text x="696" y="230" style="font-size:12.5px">요청마다 연속 공간을 미리 잡지 않고</text>
+      <text x="696" y="250" style="font-size:12.5px">작은 블록을 필요한 만큼 빌려 쓴다</text>
+      <text x="696" y="274" class="sm">OS의 가상 메모리 페이지와 같은 발상</text>
+    </svg></div>
+    <figcaption>현대 서빙 엔진의 두 축입니다. <b>연속 배칭</b>은 끝난 요청 자리에 대기 요청을 바로 끼워 GPU를 쉬지 않게 하고, <b>블록 단위 KV 캐시</b>는 메모리 낭비를 줄여 동시에 더 많은 요청을 받게 합니다. 둘 다 “GPU 한 장으로 몇 명을 동시에 받나”를 늘리는 기술입니다.</figcaption>
+  </figure>
+
+  <h3>엔진 한눈에</h3>
+  <div class="tw"><table class="map"><thead><tr><th>엔진</th><th>특징</th><th>쓰임</th></tr></thead><tbody>
+    <tr><td>vLLM</td><td>PagedAttention, 연속 배칭, OpenAI 호환 API, 폭넓은 모델 지원</td><td>자체 호스팅 LLM의 사실상 기본값</td></tr>
+    <tr><td>SGLang</td><td>접두사(프리픽스) 재사용, 구조화 출력에 강함</td><td>에이전트·긴 공통 프롬프트</td></tr>
+    <tr><td>TensorRT-LLM · Triton 계열</td><td>NVIDIA 최적화, 최고 성능 지향, 빌드 과정 필요</td><td>대규모·고정 모델 서비스</td></tr>
+    <tr><td>llama.cpp · Ollama</td><td>가벼움, CPU·노트북·소형 GPU</td><td>개발·개인·엣지</td></tr>
+    <tr><td>KServe · llm-d 등</td><td>쿠버네티스 위에서 위 엔진들을 배포·확장</td><td>플랫폼 팀의 표준화</td></tr>
+  </tbody></table></div>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>연속 배칭</b>: 요청을 일정 개수 모았다가 한꺼번에 처리하던 정적 배칭과 달리, 매 단계마다 배치 구성원을 바꿉니다. 처리량이 몇 배 오르는 핵심 기술입니다.</li>
+    <li><b>프리픽스 캐싱</b>: 여러 요청이 같은 시스템 프롬프트·같은 문서로 시작하면 그 부분의 KV 캐시를 재사용해 prefill을 건너뜁니다. 공통 지시문이 긴 사내 챗봇에서 효과가 큽니다.</li>
+    <li><b>양자화</b>: 가중치를 16비트 대신 8비트·4비트로 저장해 메모리와 대역폭을 줄입니다(FP8, INT8, AWQ·GPTQ 같은 4비트 방식). 품질이 약간 떨어질 수 있어 <b>도입 전 평가</b>가 필수입니다(8강).</li>
+    <li><b>병렬화</b>: 모델이 GPU 한 장에 안 들어가면 텐서 병렬(한 층을 여러 GPU가 나눔, 같은 서버 안 NVLink 권장), 더 크면 파이프라인 병렬(층을 나눠 여러 서버). 처리량을 늘릴 때는 같은 모델을 여러 벌 띄우는 복제(replica)가 가장 단순합니다.</li>
+    <li><b>기동 시간</b>: 수십 GB 가중치를 읽어 GPU에 올리고 메모리를 예약하느라 수 분이 걸립니다. readiness probe와 오토스케일링 기준을 이에 맞춰야 합니다(트랙 2의 4·11강).</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>서빙 엔진은 <b>GPU 위의 WAS</b>입니다. WAS가 스레드 풀 크기로 동시 처리량을 정하듯 엔진은 최대 동시 요청 수(<code>max-num-seqs</code>)와 KV 캐시용 메모리 비율로 정합니다. WAS가 힙을 <code>-Xmx</code>로 미리 잡듯 엔진은 GPU 메모리의 정해진 비율을 기동할 때 미리 예약합니다. 그래서 <code>nvidia-smi</code>에서 메모리가 늘 90% 이상으로 보여도 정상입니다. 힙 사용률이 아니라 GC 후 잔량을 봐야 하듯, 여기서도 <b>KV 캐시 사용률과 대기 요청 수</b>를 봐야 합니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">vLLM 서버 기동 (주요 옵션, 버전에 따라 이름이 바뀔 수 있음)</div><pre>vllm serve /models/llama-3.1-8b-instruct \
+  --served-model-name llama-3.1-8b-instruct \
+  --gpu-memory-utilization 0.90 \      # GPU 메모리 중 엔진이 예약할 비율 (-Xmx 같은 것)
+  --max-model-len 16384 \               # 요청당 최대 컨텍스트 → 길수록 동시 처리 감소
+  --max-num-seqs 128 \                  # 동시에 배치에 올릴 최대 요청 수 (스레드 풀 같은 것)
+  --enable-prefix-caching \             # 공통 프롬프트 재사용
+  --tensor-parallel-size 1 \            # 모델을 나눠 올릴 GPU 수
+  --port 8000
+# 지표: /metrics (Prometheus 형식) — 실행 중·대기 중 요청 수, KV 캐시 사용률, TTFT, 토큰 간격</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>엔진 튜닝의 첫 실험은 <code>max-model-len</code>입니다. 모델이 지원하는 최대(예: 12만 토큰)로 두면 요청 하나가 메모리를 크게 예약할 수 있어 동시 처리 수가 줄어듭니다. 실제 서비스 요청의 입력·출력 길이 분포를 보고 필요한 만큼만 잡으면, 같은 GPU로 받는 동시 요청이 크게 늘어나는 경우가 많습니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>기동 시 메모리 부족으로 실패</td><td>모델+KV 캐시가 GPU에 안 들어감</td><td>max-model-len, 양자화, 병렬 GPU 수</td></tr>
+    <tr><td>대기 요청이 계속 쌓임</td><td>동시 처리 한도, KV 캐시 포화</td><td>대기 수, KV 캐시 사용률, 복제 수</td></tr>
+    <tr><td>처리 중 요청이 밀려남(preemption)</td><td>긴 요청이 메모리 독점</td><td>엔진 로그, 요청 길이 분포, 상한</td></tr>
+    <tr><td>양자화 후 답 품질 저하</td><td>평가 없이 적용</td><td>평가 세트 비교(8강)</td></tr>
+    <tr><td>오토스케일링이 늦음</td><td>기동 수 분, CPU 기준 스케일</td><td>대기 요청 수 기준 스케일, 최소 복제 유지</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
