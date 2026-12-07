@@ -994,6 +994,90 @@ kubectl auth can-i --list -n shop-prod --as=system:serviceaccount:shop-prod:defa
     <tr><td>앱이 API에 접근해 정보 노출</td><td>기본 SA 토큰 자동 마운트, 넓은 권한</td><td>automount 끄기, SA 권한 점검</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 11강 ============ -->
+<article id="k11" data-num="11" data-part="5부 · 자원과 배포" data-short="자원과 스케줄링" data-desc="requests와 limits, QoS, JVM 메모리 계산, 노드 배치 규칙">
+  <p class="part">5부 · 자원과 배포</p>
+  <h2><span class="num">11</span>자원과 스케줄링: requests, limits, QoS</h2>
+  <p class="lede">쿠버네티스에서 가장 중요한 숫자 두 개는 <b>requests</b>(이만큼은 예약해 달라)와 <b>limits</b>(이 이상은 못 쓰게 하라)입니다. 스케줄러는 requests로 자리를 잡고, 커널은 limits로 자르고, 노드가 부족해지면 이 둘의 관계(QoS)로 누구를 먼저 내보낼지 정합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="노드 메모리 16Gi 안에 Pod들의 requests가 채워지고, WAS Pod의 메모리 2Gi 안에 힙 1.5Gi와 힙 밖이 들어간다">
+      <text x="20" y="30" class="bd">스케줄러가 보는 노드 (메모리 16Gi, 할당 가능 약 15Gi)</text>
+      <rect x="20" y="44" width="960" height="54" rx="8" class="zn"/>
+      <rect x="20" y="44" width="128" height="54" rx="8" class="ne"/><text x="84" y="76" class="c w" style="font-size:12px">shop 2Gi</text>
+      <rect x="152" y="44" width="128" height="54" rx="8" class="ne"/><text x="216" y="76" class="c w" style="font-size:12px">shop 2Gi</text>
+      <rect x="284" y="44" width="256" height="54" rx="8" class="zp"/><text x="412" y="76" class="c" style="font-size:12px">batch 4Gi</text>
+      <rect x="544" y="44" width="64" height="54" rx="8" class="n"/><text x="576" y="76" class="c" style="font-size:11px">agent 1Gi</text>
+      <rect x="612" y="44" width="300" height="54" rx="8" class="zn"/><text x="762" y="76" class="c sm">남은 requests 여유 ≈ 4.7Gi</text>
+      <rect x="916" y="44" width="64" height="54" rx="8" class="zb"/><text x="948" y="76" class="c" style="font-size:11px;fill:var(--bg)">OS·kubelet</text>
+      <text x="20" y="122" class="sm">새 Pod는 requests 합계가 여유보다 작아야 이 노드에 놓인다. 실제 사용량은 따지지 않는다.</text>
+
+      <text x="20" y="168" class="bd">WAS Pod 하나 (requests = limits = 2Gi)</text>
+      <rect x="20" y="182" width="600" height="50" rx="8" class="n"/>
+      <rect x="20" y="182" width="450" height="50" rx="8" class="ne"/><text x="245" y="212" class="c w">힙  -XX:MaxRAMPercentage=75 → 1.5Gi</text>
+      <text x="545" y="206" class="c" style="font-size:12px">힙 밖</text><text x="545" y="222" class="c sm">메타·스레드·버퍼</text>
+      <path d="M620 182V244" class="lh" style="marker-end:none"/><text x="630" y="250" class="sm hot">limit 2Gi: 넘으면 OOMKilled</text>
+      <text x="20" y="270" class="sm">트랙 1의 3강 그림이 이 막대 하나에 들어간다. 힙을 limit의 100%로 주면 힙 밖 몫이 없어 반드시 죽는다.</text>
+      <text x="700" y="186" class="bd">QoS 등급</text>
+      <text x="700" y="210" class="sm"><tspan class="emt" style="font-weight:600">Guaranteed</tspan>  requests = limits</text>
+      <text x="700" y="232" class="sm">Burstable  requests &lt; limits</text>
+      <text x="700" y="254" class="sm">BestEffort  둘 다 없음 (먼저 쫓겨남)</text>
+    </svg></div>
+    <figcaption>스케줄러는 실제 사용량이 아니라 <b>requests 합계</b>로 노드를 채웁니다. requests를 너무 크게 잡으면 노드가 놀고, 너무 작게 잡으면 한 노드에 몰려 서로 메모리를 빼앗다가 축출됩니다. WAS는 메모리 requests와 limits를 같게 두는 Guaranteed가 가장 예측 가능합니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>메모리</b>: limit을 넘으면 그 컨테이너가 죽습니다(OOMKilled). 노드 전체가 모자라면 kubelet이 QoS가 낮은 Pod부터 <b>축출(Evicted)</b>합니다.</li>
+    <li><b>CPU</b>: requests는 바쁠 때 나눠 갖는 비율, limits는 상한(쓰로틀링, 1강). CPU는 넘쳐도 죽지 않고 느려집니다. 지연에 민감한 WAS는 CPU limit을 두지 않거나 넉넉히 두는 팀이 많습니다.</li>
+    <li><b>JVM 맞추기</b>: <code>-XX:MaxRAMPercentage=70~75</code>로 힙을 limit에 비례시킵니다. CPU limit이 작으면 JVM이 코어 수를 적게 보고 GC 스레드를 줄이므로 <code>-XX:ActiveProcessorCount</code>를 명시하기도 합니다.</li>
+    <li><b>배치 규칙</b>
+      <ul class="k">
+        <li><b>nodeSelector · nodeAffinity</b>: 특정 라벨의 노드에만(예: GPU 노드, SSD 노드).</li>
+        <li><b>podAntiAffinity · topologySpreadConstraints</b>: 같은 앱의 Pod를 노드·가용 영역에 흩어 놓기. WAS 4개가 한 노드에 몰려 그 노드와 함께 다 죽는 일을 막습니다.</li>
+        <li><b>taint · toleration</b>: 노드가 “나는 특별하다”고 표시하면, 그걸 견디겠다고 한 Pod만 올라갑니다.</li>
+      </ul>
+    </li>
+    <li><b>네임스페이스 한도</b>: ResourceQuota(팀 전체 합계 제한), LimitRange(requests를 안 적은 Pod에 기본값 부여).</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>트랙 1의 3강에서 “16GB 서버에 WAS 2개면 각 -Xmx4g, 힙 밖과 OS 몫 남기기”를 손으로 계산했습니다. 그 계산이 그대로 requests·limits가 됩니다. 달라진 점은 ① 서버 한 대를 WAS 전용으로 쓰지 않고 여러 앱이 노드를 나눠 쓰며, ② 계산이 틀리면 VM처럼 스왑으로 버티지 않고 즉시 죽는다는 것입니다. 그리고 트랙 1의 4강 “WAS 대수 × 풀 크기 ≤ DB 세션” 계산은 replicas와 HPA 최대치로 다시 해야 합니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">WAS의 자원과 분산 배치</div><pre>    spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname       # 노드마다 고르게
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector: { matchLabels: { app: shop } }
+      containers:
+      - name: shop
+        resources:
+          requests: { cpu: "1", memory: 2Gi }
+          limits:   { memory: 2Gi }               # CPU limit은 두지 않음
+        env:
+        - name: JAVA_TOOL_OPTIONS
+          value: "-XX:MaxRAMPercentage=75 -XX:ActiveProcessorCount=2"</pre></div>
+  <div class="code"><div class="cap">점검</div><pre>kubectl describe node worker-3 | sed -n '/Allocated resources/,/Events/p'   # requests 합계와 여유
+kubectl top pods -n shop-prod --sort-by=memory                              # 실제 사용량
+kubectl get pods -A --field-selector=status.phase=Failed | grep Evicted   # 축출된 Pod</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>requests는 “평소 사용량 + 약간”이 아니라 <b>“이 정도는 보장받아야 서비스가 된다”</b>로 잡으세요. 그리고 <code>kubectl top</code>은 지금 이 순간 값이라 피크를 놓칩니다. 최소 1~2주 동안의 사용량 그래프(트랙 4의 Prometheus)를 보고 정하는 게 정석입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>Pending: Insufficient memory/cpu</td><td>requests를 받아 줄 노드 없음</td><td>노드 Allocated, requests 크기, 오토스케일러(12강)</td></tr>
+    <tr><td>Pending: didn't tolerate taint</td><td>taint 걸린 노드만 남음</td><td>노드 taint, Pod toleration</td></tr>
+    <tr><td>OOMKilled 반복</td><td>힙 비율 과다, 힙 밖 증가, limit 과소</td><td>MaxRAMPercentage, 힙 밖 사용량(NMT)</td></tr>
+    <tr><td>Evicted 대량 발생</td><td>노드 메모리·디스크 압박, BestEffort Pod</td><td>노드 Conditions, QoS 등급</td></tr>
+    <tr><td>WAS 전부가 한 노드에 몰림</td><td>분산 규칙 없음</td><td>topologySpreadConstraints, anti-affinity</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
