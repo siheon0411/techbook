@@ -1162,6 +1162,87 @@ kubectl get pdb -A</pre></div>
     <tr><td>노드 정리 중 서비스 중단</td><td>PDB 없음</td><td>PDB 설정, 노드 drain 기록</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 13강 ============ -->
+<article id="k13" data-num="13" data-part="5부 · 자원과 배포" data-short="Helm과 GitOps" data-desc="YAML을 묶고 환경별로 바꾸기, Git이 곧 운영 상태가 되는 방식">
+  <p class="part">5부 · 자원과 배포</p>
+  <h2><span class="num">13</span>패키징과 GitOps: Helm, Kustomize, Argo CD</h2>
+  <p class="lede">앱 하나를 올리는 데 Deployment, Service, HPA, PDB, ConfigMap, HTTPRoute… YAML이 열 장 가까이 됩니다. 이걸 <b>묶어서 환경별로 값만 바꾸는 것</b>이 Helm·Kustomize이고, 그 결과를 <b>Git에 두면 클러스터가 알아서 따라오게</b> 하는 것이 GitOps입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="Helm 차트와 환경별 values가 합쳐져 YAML이 되고, Git 저장소에 올라간 것을 Argo CD가 클러스터와 계속 비교해 맞춘다">
+      <rect x="20" y="30" width="200" height="70" rx="8" class="n"/><text x="120" y="58" class="c bd">Helm 차트</text><text x="120" y="80" class="c sm">템플릿 (모든 환경 공통)</text>
+      <rect x="20" y="120" width="95" height="54" rx="8" class="zp"/><text x="67" y="144" class="c" style="font-size:12px">values</text><text x="67" y="162" class="c sm">dev</text>
+      <rect x="125" y="120" width="95" height="54" rx="8" class="zp"/><text x="172" y="144" class="c" style="font-size:12px">values</text><text x="172" y="162" class="c sm">prod</text>
+      <path d="M220 100L298 128" class="l"/><path d="M220 147H298" class="l"/>
+      <rect x="300" y="110" width="170" height="74" rx="8" class="n"/><text x="385" y="140" class="c bd">완성된 YAML</text><text x="385" y="162" class="c sm">prod: replicas 6, 2Gi</text>
+      <path d="M470 147H528" class="l"/>
+      <rect x="530" y="100" width="170" height="94" rx="10" class="ne"/><text x="615" y="134" class="c bd w">Git 저장소</text><text x="615" y="156" class="c w" style="font-size:11.5px">원하는 상태의 원본</text><text x="615" y="176" class="c w" style="font-size:11.5px">PR · 리뷰 · 이력</text>
+      <rect x="770" y="30" width="210" height="70" rx="8" class="n"/><text x="875" y="58" class="c bd">Argo CD</text><text x="875" y="80" class="c sm">Git과 클러스터를 계속 비교</text>
+      <rect x="770" y="200" width="210" height="70" rx="8" class="zg"/><text x="875" y="228" class="c bd">클러스터</text><text x="875" y="250" class="c sm">실제 상태</text>
+      <path d="M700 130L768 80" class="l"/><text x="720" y="96" class="sm">읽기</text>
+      <path d="M875 100V198" class="lg"/><text x="887" y="154" class="sm emt">sync</text>
+      <path d="M840 198C800 160 800 130 840 102" class="lh"/><text x="740" y="150" class="sm hot">차이(drift) 감지</text>
+    </svg></div>
+    <figcaption>누군가 클러스터에서 직접 replicas를 바꾸면 Argo CD가 Git과 다르다고 표시하고(설정에 따라 자동으로 되돌리고), 정상적인 변경은 Git의 PR로만 들어옵니다. “누가, 언제, 왜 바꿨나”가 커밋 이력에 그대로 남습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>Helm</b>: 템플릿 + values = 매니페스트. 차트를 버전 관리하고, 배포 단위를 “릴리스”로 기록해 <code>helm rollback</code>이 됩니다. 공개 차트(DB, 모니터링 도구)를 설치할 때도 거의 Helm을 씁니다.</li>
+    <li><b>Kustomize</b>: 템플릿 없이 기본 YAML 위에 환경별 “덧칠(overlay)”을 얹습니다. kubectl에 내장돼 있어(<code>kubectl apply -k</code>) 단순한 앱에 가볍습니다.</li>
+    <li><b>GitOps</b>: Git이 원하는 상태의 유일한 원본이고, 클러스터 안의 에이전트(Argo CD, Flux)가 그걸 끌어와 적용합니다. CI는 이미지만 만들고, 배포는 Git의 이미지 태그를 바꾸는 커밋 하나가 됩니다.</li>
+    <li><b>sync 정책</b>: 자동 적용(automated), 클러스터에서 지워진 것 정리(prune), 수동 변경 되돌리기(selfHeal). 운영 환경은 처음엔 수동 sync로 시작해 익숙해지면 자동으로 넘어가는 팀이 많습니다.</li>
+    <li><b>점진 배포</b>: Argo Rollouts나 Flagger가 Gateway·서비스 메시의 가중치를 조절하며 카나리를 단계별로 진행하고, 에러율이 오르면 자동으로 되돌립니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>트랙 1에서 배포는 <b>작업 계획서 → 승인 → 작업자가 순서대로 실행 → 결과 보고</b>였습니다. GitOps에서는 작업 계획서가 PR, 승인이 리뷰, 실행이 sync, 결과 보고가 Argo CD 화면입니다. 그리고 “운영 서버에 몰래 고쳐 둔 설정”이 생기면 drift로 바로 드러납니다. 트랙 1의 12강에서 Ansible로 하던 “수정은 코드로만” 원칙을 도구가 강제하는 셈입니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Helm: 환경별 values와 설정 변경 시 자동 롤링</div><pre># values-prod.yaml
+replicaCount: 6
+image: { repository: registry.example.com/shop, tag: "1.4.2" }
+resources:
+  requests: { cpu: "1", memory: 2Gi }
+  limits:   { memory: 2Gi }
+
+# templates/deployment.yaml 일부: ConfigMap 내용이 바뀌면 해시가 바뀌어 Pod가 롤링된다
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+
+helm upgrade --install shop ./chart -n shop-prod -f values-prod.yaml --atomic --timeout 10m
+helm history shop -n shop-prod
+helm rollback shop 41 -n shop-prod</pre></div>
+  <div class="code"><div class="cap">Argo CD Application</div><pre>apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: shop-prod, namespace: argocd }
+spec:
+  project: default
+  source:
+    repoURL: https://git.example.com/platform/deploy.git
+    path: apps/shop
+    targetRevision: main
+    helm: { valueFiles: [values-prod.yaml] }
+  destination: { server: https://kubernetes.default.svc, namespace: shop-prod }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>GitOps를 들이면 <b>장애 중 긴급 조치</b>가 어색해집니다. replicas를 급히 늘렸더니 Argo CD가 몇 초 뒤 원래대로 되돌려 버리는 식이죠. 긴급 상황용 절차(자동 sync 잠시 끄기, 또는 긴급 PR 경로)를 미리 정해 두세요. 그리고 Helm의 <code>--atomic</code>은 실패하면 자동으로 이전 릴리스로 돌아가게 해 줍니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>Argo CD가 OutOfSync에서 안 바뀜</td><td>템플릿 오류, 권한, 리소스 충돌</td><td>앱 화면의 sync 결과 메시지</td></tr>
+    <tr><td>수동으로 고친 값이 되돌아감</td><td>selfHeal</td><td>변경은 Git으로, 긴급 절차</td></tr>
+    <tr><td>helm upgrade가 pending 상태로 멈춤</td><td>이전 작업 중단</td><td><code>helm history</code>, 필요 시 rollback</td></tr>
+    <tr><td>환경마다 미묘하게 다른 동작</td><td>values 파일 간 누락된 키</td><td><code>helm template</code> 결과 비교(diff)</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
