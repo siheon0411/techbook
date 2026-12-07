@@ -457,6 +457,116 @@ kubectl api-resources | head -30              # 이 클러스터가 아는 객�
     <tr><td>Init:0/1에서 멈춤</td><td>init 컨테이너가 끝나지 않음</td><td><code>kubectl logs &lt;pod&gt; -c &lt;init이름&gt;</code></td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 5강 ============ -->
+<article id="k5" data-num="5" data-part="2부 · 쿠버네티스 기본" data-short="워크로드" data-desc="Deployment, StatefulSet, DaemonSet, Job: 언제 무엇을 쓰나">
+  <p class="part">2부 · 쿠버네티스 기본</p>
+  <h2><span class="num">5</span>워크로드: 무엇으로 Pod를 띄우나</h2>
+  <p class="lede">Pod를 직접 만들지는 않습니다. Pod를 관리해 주는 <b>워크로드 객체</b>를 만들고, 그 컨트롤러가 Pod를 원하는 수만큼 유지합니다. 앱의 성격에 따라 네 가지 중 하나를 고릅니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="Deployment, StatefulSet, DaemonSet, Job 네 가지 워크로드의 Pod 모양 비교">
+      <g>
+        <rect x="10" y="16" width="235" height="270" rx="10" class="zg"/>
+        <text x="26" y="42" class="bd">Deployment</text>
+        <text x="26" y="62" class="sm">상태 없는 앱 · WAS, API</text>
+        <rect x="26" y="80" width="200" height="34" rx="6" class="ne"/><text x="126" y="102" class="c w mo" style="font-size:12px">shop-7f9c-x2k</text>
+        <rect x="26" y="120" width="200" height="34" rx="6" class="ne"/><text x="126" y="142" class="c w mo" style="font-size:12px">shop-7f9c-p8d</text>
+        <rect x="26" y="160" width="200" height="34" rx="6" class="ne"/><text x="126" y="182" class="c w mo" style="font-size:12px">shop-7f9c-q1m</text>
+        <text x="26" y="222" class="sm">이름이 무작위, 서로 바꿔 써도 됨</text>
+        <text x="26" y="244" class="sm">롤링 업데이트 · 롤백</text>
+      </g>
+      <g>
+        <rect x="255" y="16" width="235" height="270" rx="10" class="zn"/>
+        <text x="271" y="42" class="bd">StatefulSet</text>
+        <text x="271" y="62" class="sm">상태 있는 앱 · DB, Kafka</text>
+        <rect x="271" y="80" width="130" height="34" rx="6" class="n"/><text x="336" y="102" class="c mo" style="font-size:12px">db-0</text>
+        <rect x="408" y="84" width="66" height="26" rx="4" class="zp"/><text x="441" y="102" class="c" style="font-size:11px">pvc-0</text>
+        <rect x="271" y="120" width="130" height="34" rx="6" class="n"/><text x="336" y="142" class="c mo" style="font-size:12px">db-1</text>
+        <rect x="408" y="124" width="66" height="26" rx="4" class="zp"/><text x="441" y="142" class="c" style="font-size:11px">pvc-1</text>
+        <rect x="271" y="160" width="130" height="34" rx="6" class="n"/><text x="336" y="182" class="c mo" style="font-size:12px">db-2</text>
+        <rect x="408" y="164" width="66" height="26" rx="4" class="zp"/><text x="441" y="182" class="c" style="font-size:11px">pvc-2</text>
+        <text x="271" y="222" class="sm">고정 이름, 고정 디스크</text>
+        <text x="271" y="244" class="sm">0번부터 순서대로 기동</text>
+      </g>
+      <g>
+        <rect x="500" y="16" width="235" height="270" rx="10" class="zn"/>
+        <text x="516" y="42" class="bd">DaemonSet</text>
+        <text x="516" y="62" class="sm">노드마다 하나 · 수집기</text>
+        <rect x="516" y="80" width="200" height="34" rx="6" class="n"/><text x="616" y="102" class="c" style="font-size:12px">노드 1 · log-agent</text>
+        <rect x="516" y="120" width="200" height="34" rx="6" class="n"/><text x="616" y="142" class="c" style="font-size:12px">노드 2 · log-agent</text>
+        <rect x="516" y="160" width="200" height="34" rx="6" class="n"/><text x="616" y="182" class="c" style="font-size:12px">노드 3 · log-agent</text>
+        <text x="516" y="222" class="sm">노드가 늘면 자동으로 따라 생김</text>
+        <text x="516" y="244" class="sm">로그·지표 수집, 네트워크 플러그인</text>
+      </g>
+      <g>
+        <rect x="745" y="16" width="245" height="270" rx="10" class="zn"/>
+        <text x="761" y="42" class="bd">Job · CronJob</text>
+        <text x="761" y="62" class="sm">끝나는 작업 · 배치</text>
+        <rect x="761" y="80" width="210" height="34" rx="6" class="n"/><text x="866" y="102" class="c" style="font-size:12px">02:00 정산 배치 ✓ 완료</text>
+        <rect x="761" y="120" width="210" height="34" rx="6" class="zp"/><text x="866" y="142" class="c" style="font-size:12px">03:00 백업 ✗ 재시도 2/6</text>
+        <rect x="761" y="160" width="210" height="34" rx="6" class="n"/><text x="866" y="182" class="c" style="font-size:12px">04:00 로그 정리 대기</text>
+        <text x="761" y="222" class="sm">성공하면 끝, 실패하면 재시도</text>
+        <text x="761" y="244" class="sm">CronJob = 정해진 시각에 Job 생성</text>
+      </g>
+    </svg></div>
+    <figcaption>WAS는 거의 항상 Deployment입니다. StatefulSet은 각 Pod가 자기 디스크와 고정된 이름을 가져야 할 때(DB, 메시지 큐) 씁니다. 운영자가 직접 만드는 것은 앞의 둘이 대부분이고, DaemonSet은 모니터링·로그 도구를 깔 때 만나게 됩니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>Deployment → ReplicaSet → Pod</b>: Deployment는 버전마다 ReplicaSet을 하나씩 만들고, 롤링 업데이트는 새 ReplicaSet을 늘리고 옛 것을 줄이는 과정입니다. 옛 ReplicaSet이 남아 있어서 <code>rollout undo</code>가 빠릅니다.</li>
+    <li><b>롤링 설정</b>: <code>maxSurge</code>(동시에 더 띄울 수 있는 수), <code>maxUnavailable</code>(동시에 빠져도 되는 수). WAS는 보통 <code>maxSurge: 1, maxUnavailable: 0</code>으로 “하나 더 띄우고 Ready 되면 하나 내린다”.</li>
+    <li><b>StatefulSet</b>: Pod 이름이 <code>db-0</code>, <code>db-1</code>처럼 고정되고, 각자 PVC(8강)를 하나씩 가지며, 순서대로 뜨고 역순으로 내려갑니다. 헤드리스 Service와 함께 <code>db-0.db.ns.svc</code> 같은 고정 주소를 받습니다.</li>
+    <li><b>Job</b>: <code>backoffLimit</code>(재시도 횟수), <code>activeDeadlineSeconds</code>(최대 실행 시간). CronJob은 <code>concurrencyPolicy: Forbid</code>로 이전 실행이 안 끝났으면 건너뛰게 할 수 있습니다.</li>
+    <li><b>라벨과 셀렉터</b>: 워크로드, Service, 정책이 Pod를 찾는 방법은 이름이 아니라 라벨입니다. 라벨 오타 하나로 Service가 Pod를 못 찾는 일이 흔합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>WAS는 Deployment, DB는 StatefulSet, 서버마다 까는 모니터링 에이전트는 DaemonSet, crontab에 걸던 배치는 CronJob입니다. 다만 국내 현장에서는 DB를 쿠버네티스 밖(전용 서버나 매니지드 DB)에 두고 WAS만 쿠버네티스로 옮기는 경우가 아직 가장 흔합니다. 상태 있는 것을 옮기는 건 운영 난도가 한 단계 높습니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">CronJob — 새벽 2시 정산, 겹치면 건너뜀</div><pre>apiVersion: batch/v1
+kind: CronJob
+metadata: { name: settle }
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Seoul"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: settle
+            image: registry.example.com/batch:2.0.1
+            args: ["--job=settle"]</pre></div>
+  <div class="code"><div class="cap">롤아웃 다루기</div><pre>kubectl set image deploy/shop shop=registry.example.com/shop:1.4.3
+kubectl rollout status deploy/shop
+kubectl rollout history deploy/shop
+kubectl rollout undo deploy/shop                 # 직전 버전으로
+kubectl rollout restart deploy/shop              # 이미지 그대로 전체 재기동 (롤링으로)
+kubectl scale deploy/shop --replicas=6</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“WAS 전체 재기동”이 필요할 때 Pod를 한꺼번에 지우지 말고 <code>kubectl rollout restart</code>를 쓰세요. 롤링 설정을 따라 하나씩 교체해서 무중단이 됩니다. 그리고 CronJob의 <code>timeZone</code>을 빠뜨리면 UTC 기준으로 돌아 새벽 2시 배치가 오전 11시에 돕니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>배포가 중간에 멈춤</td><td>새 Pod가 Ready가 안 됨(maxUnavailable 0이라 진행 불가)</td><td><code>rollout status</code>, 새 Pod의 Events</td></tr>
+    <tr><td>Service가 Pod를 못 찾음</td><td>라벨·셀렉터 불일치</td><td><code>get pods --show-labels</code>, <code>get endpoints</code></td></tr>
+    <tr><td>배치가 엉뚱한 시각에 돔</td><td>timeZone 누락(UTC)</td><td>CronJob spec</td></tr>
+    <tr><td>배치가 두 번 돌아 데이터 중복</td><td>concurrencyPolicy 기본값(Allow), 재시도</td><td>Forbid 설정, 작업의 멱등성</td></tr>
+    <tr><td>StatefulSet Pod가 순서대로 안 뜸</td><td>앞 번호 Pod가 Ready 아님</td><td><code>db-0</code>의 상태와 PVC</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
