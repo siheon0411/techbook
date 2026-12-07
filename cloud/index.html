@@ -131,6 +131,66 @@
     <tr><td>누가 지웠는지 모름</td><td>감사 로그 미활성, 공용 계정</td><td>API 감사 로그(CloudTrail 등), 개인 계정(7강)</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 2강 ============ -->
+<article id="c2" data-num="2" data-part="1부 · 출발점" data-short="3사와 국내 클라우드" data-desc="AWS·Azure·GCP·국내 CSP 서비스 대응표, 리전 구조">
+  <p class="part">1부 · 출발점</p>
+  <h2><span class="num">2</span>AWS·Azure·GCP와 국내 클라우드 한눈에</h2>
+  <p class="lede">클라우드마다 이름은 달라도 <b>개념의 짝은 거의 일대일</b>입니다. 한 곳을 제대로 익히면 나머지는 대응표로 옮겨 갈 수 있습니다. 이 강의는 이후 강의를 읽을 때 옆에 펴 두는 사전입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 260" role="img" aria-label="리전 안에 여러 가용 영역이 있고, 각 가용 영역은 독립된 데이터센터 묶음이며 빠른 전용망으로 연결된다">
+      <rect x="20" y="20" width="620" height="220" rx="14" class="zg"/>
+      <text x="36" y="46" class="bd">리전: 서울</text>
+      <rect x="40" y="64" width="180" height="150" rx="10" class="n"/><text x="130" y="88" class="c bd">AZ a</text>
+      <rect x="60" y="104" width="64" height="44" rx="5" class="zn"/><rect x="136" y="104" width="64" height="44" rx="5" class="zn"/><text x="130" y="180" class="c sm">데이터센터 여러 곳</text><text x="130" y="200" class="c sm">독립 전력·냉방</text>
+      <rect x="240" y="64" width="180" height="150" rx="10" class="n"/><text x="330" y="88" class="c bd">AZ b</text>
+      <rect x="260" y="104" width="64" height="44" rx="5" class="zn"/><rect x="336" y="104" width="64" height="44" rx="5" class="zn"/>
+      <rect x="440" y="64" width="180" height="150" rx="10" class="n"/><text x="530" y="88" class="c bd">AZ c</text>
+      <rect x="460" y="104" width="64" height="44" rx="5" class="zn"/><rect x="536" y="104" width="64" height="44" rx="5" class="zn"/>
+      <path d="M220 126H238" class="lg b2"/><path d="M420 126H438" class="lg b2"/>
+      <text x="330" y="234" class="c sm emt">AZ 사이: 수 ms 이내 전용망</text>
+      <rect x="680" y="20" width="300" height="220" rx="14" class="zn"/>
+      <text x="696" y="46" class="bd">리전: 도쿄 (재해 복구용)</text>
+      <rect x="700" y="64" width="80" height="150" rx="8" class="n"/><rect x="790" y="64" width="80" height="150" rx="8" class="n"/><rect x="880" y="64" width="80" height="150" rx="8" class="n"/>
+      <text x="830" y="234" class="c sm">리전 사이: 수십 ms, 전송료 발생</text>
+      <path d="M640 130H678" class="ld"/>
+    </svg></div>
+    <figcaption>AZ 사이는 한 데이터센터처럼 빠르게 묶여 있어 동기 복제가 가능하고, 리전 사이는 멀어서 비동기 복제와 재해 복구용으로 씁니다. 같은 이름의 AZ(예: a)가 계정마다 실제로는 다른 센터일 수 있다는 점도 기억해 두세요.</figcaption>
+  </figure>
+
+  <h3>서비스 대응표</h3>
+  <div class="tw"><table class="map"><thead><tr><th>개념</th><th>AWS</th><th>Azure</th><th>GCP</th><th>국내 예 (네이버·KT·NHN 등)</th></tr></thead><tbody>
+    <tr><td>가상 네트워크</td><td>VPC</td><td>VNet</td><td>VPC</td><td>VPC</td></tr>
+    <tr><td>방화벽 규칙</td><td>Security Group · NACL</td><td>NSG</td><td>Firewall rules</td><td>ACG · 보안 그룹</td></tr>
+    <tr><td>가상 서버</td><td>EC2</td><td>Virtual Machines</td><td>Compute Engine</td><td>Server · VM</td></tr>
+    <tr><td>자동 확장 그룹</td><td>Auto Scaling Group</td><td>VM Scale Sets</td><td>Managed Instance Group</td><td>Auto Scaling</td></tr>
+    <tr><td>L7 로드밸런서</td><td>ALB</td><td>Application Gateway</td><td>HTTP(S) LB</td><td>Load Balancer</td></tr>
+    <tr><td>오브젝트 저장소</td><td>S3</td><td>Blob Storage</td><td>Cloud Storage</td><td>Object Storage</td></tr>
+    <tr><td>매니지드 RDB</td><td>RDS · Aurora</td><td>Azure SQL · DB for MySQL/PostgreSQL</td><td>Cloud SQL · AlloyDB</td><td>Cloud DB</td></tr>
+    <tr><td>매니지드 쿠버네티스</td><td>EKS</td><td>AKS</td><td>GKE</td><td>Kubernetes Service</td></tr>
+    <tr><td>권한 관리</td><td>IAM</td><td>Entra ID + RBAC</td><td>IAM</td><td>Sub Account · IAM</td></tr>
+    <tr><td>감사 로그</td><td>CloudTrail</td><td>Activity Log</td><td>Cloud Audit Logs</td><td>Cloud Activity Tracer 등</td></tr>
+    <tr><td>모니터링</td><td>CloudWatch</td><td>Azure Monitor</td><td>Cloud Monitoring</td><td>Cloud Insight 등</td></tr>
+  </tbody></table></div>
+  <p class="sm" style="font-size:14px;color:var(--mute)">국내 클라우드의 서비스 이름은 사업자마다 다르고 자주 바뀌므로 예시로만 보세요.</p>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>계정 구조</b>: AWS는 계정과 Organizations, Azure는 테넌트·구독·리소스 그룹, GCP는 조직·폴더·프로젝트로 자원을 나눕니다. 운영·개발 환경을 <b>계정(구독·프로젝트) 단위로 분리</b>하는 것이 권한 사고를 막는 첫걸음입니다.</li>
+    <li><b>리전 선택</b>: 국내 서비스는 서울 리전이 기본입니다. 법·규정상 데이터가 국내에 있어야 하는지(13강), 사용하려는 서비스가 그 리전에 있는지 먼저 확인합니다.</li>
+    <li><b>국내 CSP</b>: 네이버클라우드, KT클라우드, NHN클라우드 등은 공공 보안인증(CSAP)과 국내 지원, 공공기관 전용 존이 강점입니다. 글로벌 3사는 서비스 폭과 생태계가 강점입니다.</li>
+    <li><b>멀티 클라우드</b>: 여러 클라우드를 함께 쓰는 곳이 늘지만, 운영 복잡도와 전송비가 함께 늘어납니다. 쿠버네티스(트랙 2)와 Terraform(9강)이 공통분모 역할을 합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘에서 “주 센터 + 재해 복구 센터(DR 센터)”를 두던 구성이 클라우드에서는 <b>멀티 AZ</b>(같은 리전 안, 평상시 이중화)와 <b>멀티 리전</b>(재해 복구)으로 나뉩니다. 예전엔 DR 센터 하나를 마련하는 데 수십억이 들었지만, 클라우드에서는 AZ 분산이 사실상 기본값이고 추가 비용도 작습니다. 반대로 온프렘에서는 공짜였던 <b>센터 간·외부 데이터 전송</b>이 클라우드에선 과금 대상입니다.</p>
+  </div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>처음 클라우드를 열면 서비스가 수백 개라 압도됩니다. 실제 웹 서비스 운영에 쓰는 것은 대개 <b>VPC, 가상 서버, 로드밸런서, 오브젝트 저장소, 매니지드 DB, IAM, 모니터링</b> 일곱 가지 안팎입니다. 이 일곱 개를 먼저 손에 익히고 나머지는 필요할 때 찾아보세요.</p>
+  </div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
