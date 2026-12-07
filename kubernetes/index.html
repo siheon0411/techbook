@@ -1243,6 +1243,81 @@ spec:
     <tr><td>환경마다 미묘하게 다른 동작</td><td>values 파일 간 누락된 키</td><td><code>helm template</code> 결과 비교(diff)</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 14강 ============ -->
+<article id="k14" data-num="14" data-part="6부 · 클러스터 운영" data-short="클러스터 운영" data-desc="설치 방식, 버전 업그레이드, etcd 백업, 노드 교체">
+  <p class="part">6부 · 클러스터 운영</p>
+  <h2><span class="num">14</span>클러스터 운영: 업그레이드와 백업</h2>
+  <p class="lede">앱 운영이 Pod를 다루는 일이라면, 클러스터 운영은 <b>쿠버네티스 자체를 살아 있게 유지하는 일</b>입니다. 버전은 1년에 세 번 나오고 각 버전의 지원은 1년 남짓이라, 업그레이드는 연례행사가 아니라 정기 업무입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 290" role="img" aria-label="업그레이드 순서: etcd 백업, 컨트롤 플레인 업그레이드, 노드를 하나씩 cordon, drain, 업그레이드, uncordon">
+      <rect x="20" y="30" width="170" height="80" rx="8" class="zp"/><text x="105" y="62" class="c bd">① etcd 백업</text><text x="105" y="86" class="c sm">snapshot save</text>
+      <path d="M190 70H218" class="l"/>
+      <rect x="220" y="30" width="200" height="80" rx="8" class="ne"/><text x="320" y="62" class="c bd w">② 컨트롤 플레인</text><text x="320" y="86" class="c w" style="font-size:11.5px">1.33 → 1.34 (한 단계씩)</text>
+      <path d="M420 70H448" class="l"/>
+      <rect x="450" y="20" width="530" height="200" rx="12" class="zn"/>
+      <text x="466" y="44" class="bd">③ 워커 노드를 한 대씩</text>
+      <rect x="470" y="60" width="115" height="60" rx="8" class="n"/><text x="527" y="86" class="c bd">cordon</text><text x="527" y="106" class="c sm">새 Pod 금지</text>
+      <path d="M585 90H597" class="l"/>
+      <rect x="598" y="60" width="115" height="60" rx="8" class="zp"/><text x="655" y="86" class="c bd">drain</text><text x="655" y="106" class="c sm">Pod 내보내기</text>
+      <path d="M713 90H725" class="l"/>
+      <rect x="726" y="60" width="115" height="60" rx="8" class="n"/><text x="783" y="86" class="c bd">업그레이드</text><text x="783" y="106" class="c sm">kubelet · OS</text>
+      <path d="M841 90H853" class="l"/>
+      <rect x="854" y="60" width="110" height="60" rx="8" class="ne"/><text x="909" y="86" class="c bd w">uncordon</text><text x="909" y="106" class="c w" style="font-size:11.5px">다시 투입</text>
+      <path d="M909 120V150H527V122" class="lg"/><text x="718" y="168" class="c sm emt">다음 노드</text>
+      <text x="466" y="200" class="sm">drain은 PDB(12강)를 지키며 Pod를 다른 노드로 옮긴다</text>
+      <text x="20" y="160" class="sm">업그레이드 전 확인</text>
+      <text x="20" y="184" class="sm">· 제거될 API를 쓰는 YAML이 없나</text>
+      <text x="20" y="206" class="sm">· 애드온(CNI, Ingress 등) 호환 버전</text>
+      <text x="20" y="228" class="sm">· 검증 클러스터에서 먼저</text>
+      <text x="20" y="264" class="sm hot">버전은 건너뛰지 않는다. 컨트롤 플레인은 한 번에 한 마이너 버전씩.</text>
+    </svg></div>
+    <figcaption>순서는 언제나 백업 → 컨트롤 플레인 → 노드입니다. 노드는 9강(트랙 1)의 롤링 배포처럼 한 대씩 비우고 올리고 다시 넣습니다. 노드를 비우는 drain이 PDB를 지키기 때문에, PDB가 너무 빡빡하면 업그레이드가 멈춥니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>설치 방식</b>: 매니지드(EKS, AKS, GKE, 국내 CSP의 쿠버네티스 서비스: 컨트롤 플레인을 클라우드가 운영), 배포판(OpenShift, Rancher, 국산 PaaS), 직접 구축(kubeadm). 매니지드는 etcd와 컨트롤 플레인 걱정을 덜어 주지만 업그레이드 일정은 따라가야 합니다(트랙 3).</li>
+    <li><b>버전 정책</b>: 마이너 버전이 1년에 약 3번 나오고, 커뮤니티는 최근 세 개 마이너 버전을 각각 약 14개월 지원합니다. 지원이 끝난 버전은 보안 패치가 없습니다.</li>
+    <li><b>API 제거</b>: 오래된 API 버전(예: <code>extensions/v1beta1</code> Ingress)은 예고 뒤 제거됩니다. 업그레이드 전에 클러스터와 Git의 YAML에서 쓰고 있는지 찾아야 합니다(pluto, kubent 같은 도구).</li>
+    <li><b>etcd 백업</b>: 직접 구축이라면 정기 스냅샷과 복구 연습이 필수입니다. 단, etcd 백업은 “쿠버네티스 객체”만 담고 PV 안의 데이터는 담지 않습니다. 데이터까지 담으려면 Velero 같은 도구와 볼륨 스냅샷을 씁니다.</li>
+    <li><b>노드는 가축</b>: 노드를 고치기보다 새로 만들어 교체하는 쪽이 기본입니다. OS 패치도 새 노드 이미지로 교체하는 방식이 늘고 있습니다.</li>
+    <li><b>인증서</b>: kubeadm 클러스터의 내부 인증서는 기본 1년입니다. 업그레이드를 1년 넘게 안 하면 어느 날 API 서버가 인증서 만료로 멈춥니다(트랙 1의 7강을 클러스터 안에서 다시 만나는 셈).</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>JEUS·WebLogic 버전 업그레이드는 몇 년에 한 번, 몇 달 준비하는 프로젝트였습니다. 쿠버네티스는 그 주기가 몇 달로 줄어든 대신, 한 번의 폭이 작습니다. 그리고 WAS 패치 때 서버를 한 대씩 빼서 작업하던 방식이 cordon·drain·uncordon으로 그대로 이어집니다. “WAS 버전 업그레이드 체크리스트”를 갖고 있었다면 그 틀을 그대로 클러스터 업그레이드 체크리스트로 옮기면 됩니다.</p>
+  </div>
+
+  <h3>명령 모음</h3>
+  <div class="code"><div class="cap">노드 한 대 비우고 다시 넣기</div><pre>kubectl cordon worker-3
+kubectl drain worker-3 --ignore-daemonsets --delete-emptydir-data --timeout=10m
+#   (노드에서 패키지·kubelet 업그레이드, 재부팅)
+kubectl uncordon worker-3
+kubectl get nodes -o wide                                  # VERSION 열 확인</pre></div>
+  <div class="code"><div class="cap">etcd 스냅샷 (kubeadm 구성 예)</div><pre>ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key \
+  snapshot save /backup/etcd-$(date +%F).db
+etcdutl snapshot status /backup/etcd-$(date +%F).db -w table
+
+kubeadm certs check-expiration                             # 내부 인증서 만료일
+kubeadm upgrade plan                                       # 올릴 수 있는 버전과 확인 사항</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>drain이 끝나지 않고 멈춰 있다면 거의 항상 <b>PDB</b>나 <b>replicas 1짜리 앱</b> 때문입니다. <code>minAvailable: 1</code>인데 Pod가 1개뿐이면 영원히 내보낼 수 없습니다. 업그레이드 전에 replicas 1인 앱과 빡빡한 PDB 목록을 뽑아 담당자와 미리 이야기해 두세요.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>drain이 끝나지 않음</td><td>PDB 위반, replicas 1</td><td>drain 출력의 “Cannot evict”, PDB 목록</td></tr>
+    <tr><td>업그레이드 후 일부 앱 배포 실패</td><td>제거된 API 버전 사용</td><td>배포 에러의 apiVersion, 사전 점검 도구</td></tr>
+    <tr><td>API 서버가 갑자기 인증 실패</td><td>내부 인증서 만료</td><td><code>kubeadm certs check-expiration</code></td></tr>
+    <tr><td>업그레이드 후 네트워크 이상</td><td>CNI·애드온 버전 비호환</td><td>애드온 호환표, kube-system Pod 상태</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
