@@ -645,6 +645,111 @@ kubectl run net-test --rm -it --image=nicolaka/netshoot -- bash
     <tr><td>외부 API 호출이 간헐적으로 느림</td><td>DNS ndots, CoreDNS 과부하</td><td>CoreDNS 지표, resolv.conf</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 7강 ============ -->
+<article id="k7" data-num="7" data-part="3부 · 네트워크와 저장소" data-short="네트워킹 2: Ingress·Gateway·정책" data-desc="밖에서 들어오는 길, Gateway API로의 이동, Pod 간 방화벽">
+  <p class="part">3부 · 네트워크와 저장소</p>
+  <h2><span class="num">7</span>네트워킹 2: Ingress, Gateway API, NetworkPolicy</h2>
+  <p class="lede">6강이 클러스터 안의 길이었다면, 이번 강의는 <b>밖에서 들어오는 길</b>과 <b>막아야 할 길</b>입니다. 들어오는 길은 Ingress에서 Gateway API로 세대가 바뀌는 중이고, 막는 길은 NetworkPolicy가 맡습니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="Gateway API의 역할 분리: 인프라팀의 GatewayClass와 Gateway, 앱팀의 HTTPRoute. 오른쪽은 NetworkPolicy로 front에서 shop으로만 허용하고 나머지는 차단">
+      <text x="20" y="30" class="bd">Gateway API: 누가 무엇을 맡나</text>
+      <rect x="20" y="48" width="440" height="60" rx="8" class="zp"/>
+      <text x="36" y="72" class="bd">GatewayClass</text><text x="36" y="94" class="sm">어떤 구현을 쓸지 (Envoy, Nginx, 클라우드 LB…) · 플랫폼팀</text>
+      <rect x="20" y="122" width="440" height="60" rx="8" class="ne"/>
+      <text x="36" y="146" class="bd w">Gateway</text><text x="36" y="168" class="w" style="font-size:11.5px">리스너: 443 포트, 도메인, TLS 인증서 · 운영팀</text>
+      <rect x="20" y="196" width="210" height="60" rx="8" class="n"/>
+      <text x="36" y="220" class="bd">HTTPRoute</text><text x="36" y="242" class="sm">/shop → shop 서비스</text>
+      <rect x="250" y="196" width="210" height="60" rx="8" class="n"/>
+      <text x="266" y="220" class="bd">HTTPRoute</text><text x="266" y="242" class="sm">/pay → pay (가중치 90:10)</text>
+      <path d="M240 108V120" class="l"/><path d="M125 182V194" class="l"/><path d="M355 182V194" class="l"/>
+      <text x="20" y="286" class="sm">Ingress 한 장에 몰려 있던 것을 역할별로 나눴다</text>
+      <text x="20" y="306" class="sm">앱팀은 Route만, 인증서·포트는 운영팀이</text>
+
+      <text x="540" y="30" class="bd">NetworkPolicy: Pod 사이의 방화벽</text>
+      <rect x="540" y="48" width="440" height="250" rx="12" class="zg"/>
+      <text x="556" y="72" class="sm">네임스페이스 shop-prod</text>
+      <rect x="570" y="96" width="140" height="50" rx="8" class="n"/><text x="640" y="126" class="c mo">front</text>
+      <rect x="810" y="96" width="140" height="50" rx="8" class="ne"/><text x="880" y="126" class="c mo w">shop</text>
+      <rect x="570" y="216" width="140" height="50" rx="8" class="n"/><text x="640" y="246" class="c mo">batch</text>
+      <rect x="810" y="216" width="140" height="50" rx="8" class="n"/><text x="880" y="246" class="c mo">db-proxy</text>
+      <path d="M710 121H808" class="lg"/><text x="759" y="111" class="c sm emt">허용 8080</text>
+      <path d="M700 216L820 148" class="lh"/><text x="738" y="176" class="sm hot">차단</text>
+      <path d="M880 146V214" class="lg"/><text x="892" y="186" class="sm emt">허용 5432</text>
+    </svg></div>
+    <figcaption>왼쪽: Gateway API는 인프라(GatewayClass), 진입점(Gateway), 경로 규칙(HTTPRoute)을 서로 다른 객체로 나눠 팀별로 맡게 합니다. 오른쪽: NetworkPolicy를 하나라도 걸면 그 Pod는 “명시적으로 허용한 것만” 받게 됩니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>Ingress</b>: 호스트·경로 규칙으로 밖의 HTTP 요청을 Service로 보내는 객체. 실제 일은 Ingress 컨트롤러(Nginx, Traefik, HAProxy, 클라우드 LB)가 합니다. 고급 기능은 컨트롤러마다 다른 annotation으로 넣어야 해서 이식성이 떨어졌습니다.</li>
+    <li><b>ingress-nginx 은퇴</b>: 쿠버네티스 커뮤니티의 ingress-nginx 컨트롤러는 2026년 3월로 유지보수 종료가 공식 발표되었습니다. 쓰고 있다면 다른 컨트롤러나 Gateway API 구현으로의 이전 계획이 필요합니다.</li>
+    <li><b>Gateway API</b>: Ingress의 후속 표준. 가중치 분배(카나리), 헤더 기반 라우팅, TCP/gRPC까지 annotation 없이 표준 필드로 표현합니다. Envoy Gateway, Istio, Cilium, NGINX Gateway Fabric, 클라우드 LB 등이 구현합니다.</li>
+    <li><b>NetworkPolicy</b>: 라벨로 고른 Pod에 들어오는(ingress) 것과 나가는(egress) 것을 허용 목록으로 제한합니다. 정책이 하나도 없으면 전부 허용, 하나라도 걸리면 그 Pod는 허용한 것만 통합니다. CNI가 지원해야 동작합니다.</li>
+    <li><b>기본 차단</b>: 운영 네임스페이스에는 “모두 차단” 정책을 먼저 깔고, 필요한 길만 여는 방식이 안전합니다. DNS(53번) 허용을 빠뜨리면 모든 게 멈추니 주의합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>Gateway·Ingress는 트랙 1의 WEB 서버가 하던 일(가상 호스트, URL별 분기, TLS 종료)을 합니다. <code>nginx.conf</code>의 <code>server</code>/<code>location</code> 블록이 Gateway의 리스너와 HTTPRoute로 바뀌었다고 보면 됩니다. NetworkPolicy는 “WEB → WAS 8080만, WAS → DB 1521만” 열어 주던 <b>방화벽 신청서</b>를 YAML로 쓴 것입니다. 차이는 IP가 아니라 라벨로 대상을 고른다는 점입니다. Pod IP는 계속 바뀌니까요.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Gateway + HTTPRoute (카나리 90:10)</div><pre>apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: public, namespace: infra }
+spec:
+  gatewayClassName: envoy
+  listeners:
+  - name: https
+    protocol: HTTPS
+    port: 443
+    hostname: "shop.example.com"
+    tls:
+      certificateRefs: [{ name: shop-tls }]
+    allowedRoutes: { namespaces: { from: All } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: shop, namespace: shop-prod }
+spec:
+  parentRefs: [{ name: public, namespace: infra }]
+  rules:
+  - matches: [{ path: { type: PathPrefix, value: / } }]
+    backendRefs:
+    - { name: shop-v1, port: 80, weight: 90 }
+    - { name: shop-v2, port: 80, weight: 10 }</pre></div>
+  <div class="code"><div class="cap">NetworkPolicy — 기본 차단 + 필요한 길만</div><pre>apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: shop-prod }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+  - ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]   # DNS는 열어 둔다
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: front-to-shop, namespace: shop-prod }
+spec:
+  podSelector: { matchLabels: { app: shop } }
+  ingress:
+  - from: [{ podSelector: { matchLabels: { app: front } } }]
+    ports: [{ port: 8080 }]</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>Ingress에서 Gateway로 옮길 때 가장 많이 놓치는 것은 <b>예전 annotation으로 걸어 둔 작은 설정들</b>입니다. 업로드 크기 제한, 타임아웃, 헤더 추가, IP 허용 목록 같은 것들이죠. 트랙 1의 2강에서 본 413, 504가 이전 직후 갑자기 나타난다면 이 목록부터 대조하세요.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>도메인 접속 시 404</td><td>호스트·경로 규칙 불일치, Route가 Gateway에 안 붙음</td><td>HTTPRoute의 status(Accepted, ResolvedRefs)</td></tr>
+    <tr><td>503</td><td>backend Service에 Ready Pod 없음</td><td>6강 EndpointSlice</td></tr>
+    <tr><td>정책 적용 후 전부 타임아웃</td><td>DNS egress 미허용</td><td>53번 포트 허용 정책</td></tr>
+    <tr><td>정책을 걸었는데 아무것도 안 막힘</td><td>CNI가 NetworkPolicy 미지원</td><td>CNI 종류와 설정</td></tr>
+    <tr><td>이전 후 업로드 413, 긴 요청 504</td><td>annotation으로 주던 설정 누락</td><td>이전 전후 설정 대조표</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
