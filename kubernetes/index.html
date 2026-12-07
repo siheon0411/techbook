@@ -141,6 +141,81 @@
     <p>미들웨어 경력이 쿠버네티스에서 가장 빛나는 순간은 <b>앱이 이상할 때</b>입니다. 쿠버네티스만 아는 사람은 Pod를 재시작하고 끝내지만, JVM과 커넥션 풀을 아는 사람은 “liveness가 GC 때문에 실패하고 있다”, “풀이 바닥나서 readiness가 떨어진다”를 읽어 냅니다. 두 세계를 잇는 사람이 되는 게 이 트랙의 목표입니다.</p>
   </div>
 </article>
+
+<!-- ============ 1강 ============ -->
+<article id="k1" data-num="1" data-part="1부 · 출발점" data-short="컨테이너 내부" data-desc="namespace, cgroup, 런타임 계층: 컨테이너는 결국 프로세스">
+  <p class="part">1부 · 출발점</p>
+  <h2><span class="num">1</span>컨테이너 내부: 결국 리눅스 프로세스</h2>
+  <p class="lede">컨테이너는 작은 가상머신이 아니라 <b>리눅스 기능으로 시야와 자원을 제한한 프로세스</b>입니다. namespace는 “무엇이 보이는가”를, cgroup은 “얼마나 쓸 수 있는가”를 정합니다. 이 두 가지를 알면 컨테이너 장애의 절반은 설명됩니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 340" role="img" aria-label="한 리눅스 호스트 위에서 namespace와 cgroup으로 격리된 두 컨테이너, 그리고 kubelet에서 runc까지의 런타임 계층">
+      <rect x="20" y="20" width="600" height="300" rx="12" class="zn"/>
+      <text x="36" y="44" class="bd">리눅스 호스트 (커널 하나를 함께 씀)</text>
+      <rect x="40" y="60" width="270" height="200" rx="10" class="zg"/>
+      <text x="56" y="84" class="bd">컨테이너 A</text>
+      <rect x="56" y="96" width="238" height="40" rx="6" class="ne"/><text x="175" y="121" class="c w">java (PID 1로 보임)</text>
+      <text x="56" y="160" class="sm">namespace: 자기만의 PID·네트워크·파일시스템</text>
+      <text x="56" y="182" class="sm">호스트에서는 PID 48213</text>
+      <rect x="56" y="198" width="238" height="44" rx="6" class="zp"/><text x="175" y="218" class="c" style="font-size:12px">cgroup  memory.max = 2Gi</text><text x="175" y="235" class="c" style="font-size:12px">cpu.max = 1코어</text>
+      <rect x="330" y="60" width="270" height="200" rx="10" class="zg"/>
+      <text x="346" y="84" class="bd">컨테이너 B</text>
+      <rect x="346" y="96" width="238" height="40" rx="6" class="ne"/><text x="465" y="121" class="c w">nginx (PID 1로 보임)</text>
+      <text x="346" y="160" class="sm">A의 프로세스·포트·파일이 안 보임</text>
+      <text x="346" y="182" class="sm">호스트에서는 PID 48377</text>
+      <rect x="346" y="198" width="238" height="44" rx="6" class="zp"/><text x="465" y="218" class="c" style="font-size:12px">cgroup  memory.max = 256Mi</text><text x="465" y="235" class="c" style="font-size:12px">cpu.max = 0.5코어</text>
+      <rect x="40" y="272" width="560" height="34" rx="6" class="n"/><text x="320" y="294" class="c">리눅스 커널 (namespace · cgroup v2 · overlayfs)</text>
+
+      <text x="810" y="44" class="c bd">누가 컨테이너를 만드나</text>
+      <rect x="690" y="60" width="240" height="44" rx="8" class="n"/><text x="810" y="87" class="c">kubelet</text>
+      <path d="M810 104V126" class="l"/><text x="822" y="120" class="sm">CRI</text>
+      <rect x="690" y="128" width="240" height="44" rx="8" class="n"/><text x="810" y="155" class="c">containerd · CRI-O</text>
+      <path d="M810 172V194" class="l"/><text x="822" y="188" class="sm">OCI</text>
+      <rect x="690" y="196" width="240" height="44" rx="8" class="n"/><text x="810" y="223" class="c">runc</text>
+      <path d="M810 240V262" class="l"/>
+      <rect x="690" y="264" width="240" height="44" rx="8" class="ne"/><text x="810" y="291" class="c w">namespace + cgroup 걸린 프로세스</text>
+    </svg></div>
+    <figcaption>컨테이너 안에서 <code>ps</code>를 치면 java가 1번으로 보이지만, 호스트에서는 그냥 48213번 프로세스입니다. 커널은 하나라서 커널 버그나 커널 설정(예: 파일 핸들 한도 일부)은 모든 컨테이너가 같이 영향을 받습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>namespace</b>: pid(프로세스 번호), net(네트워크 카드·IP·포트), mnt(파일시스템), uts(호스트 이름), ipc, user. 컨테이너마다 자기 것을 받아 서로를 못 봅니다.</li>
+    <li><b>cgroup</b>: CPU, 메모리, 프로세스 수 등의 상한. 최근 배포판과 쿠버네티스는 <b>cgroup v2</b>가 기본입니다. 메모리 상한을 넘으면 커널 OOM Killer가 그 컨테이너의 프로세스를 죽입니다(종료 코드 137).</li>
+    <li><b>CPU 상한은 “쓰로틀링”</b>: CPU 한도를 넘으면 죽이지 않고 일정 주기(기본 100ms) 동안 멈춥니다. 응답시간이 이유 없이 들쭉날쭉하면 CPU 쓰로틀링을 의심합니다.</li>
+    <li><b>overlayfs</b>: 이미지의 읽기 전용 층 위에 쓰기 가능한 얇은 층을 얹습니다. 컨테이너 안에서 쓴 파일은 이 층에 있다가 컨테이너가 지워지면 같이 사라집니다.</li>
+    <li><b>런타임 계층</b>: kubelet은 CRI라는 표준으로 containerd나 CRI-O에 요청하고, 그것이 runc로 실제 프로세스를 만듭니다. 쿠버네티스 1.24부터 Docker 엔진을 직접 쓰는 dockershim이 빠졌지만, Docker로 만든 이미지는 표준(OCI) 형식이라 그대로 돌아갑니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>VM 한 대에 WAS 두 개를 띄우던 시절에는 두 WAS가 메모리와 CPU를 서로 뺏어도 막을 방법이 마땅치 않았습니다. 컨테이너는 cgroup으로 각자의 몫을 강제합니다. 대신 트랙 1의 3강에서 본 “힙 + 힙 밖” 계산이 훨씬 중요해집니다. VM에서는 여유 메모리로 버티던 것이 컨테이너에서는 상한에 닿는 순간 바로 죽습니다.</p>
+  </div>
+
+  <h3>명령으로 확인하기</h3>
+  <div class="code nocap"><pre># 노드에서: 컨테이너 목록과 실제 PID (containerd 기준)
+crictl ps
+crictl inspect &lt;컨테이너ID&gt; | grep -i '"pid"'
+
+# 그 프로세스의 cgroup 상한 (cgroup v2)
+cat /proc/&lt;PID&gt;/cgroup
+cat /sys/fs/cgroup/&lt;위에서 나온 경로&gt;/memory.max
+cat /sys/fs/cgroup/&lt;위에서 나온 경로&gt;/cpu.stat      # nr_throttled 가 계속 늘면 쓰로틀링 중
+
+# 컨테이너 안에서 본 세상
+kubectl exec -it shop-7f9c-a -- sh -c 'ps -ef; cat /sys/fs/cgroup/memory.max'</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>Java는 CPU 한도를 보고 GC 스레드 수와 <code>availableProcessors()</code>를 정합니다. CPU limit을 0.5로 주면 JVM이 “CPU 1개짜리 서버”로 착각해 GC 방식까지 바뀔 수 있습니다. 그래서 WAS에는 CPU limit을 아예 안 주거나 넉넉히 주고, 필요하면 <code>-XX:ActiveProcessorCount</code>로 명시하는 팀이 많습니다(11강).</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>종료 코드 137, 로그 없이 재시작</td><td>메모리 상한 초과(cgroup OOM)</td><td><code>kubectl describe</code>의 OOMKilled, 힙 비율</td></tr>
+    <tr><td>CPU 사용률은 낮은데 응답이 들쭉날쭉</td><td>CPU 쓰로틀링</td><td><code>cpu.stat</code>의 nr_throttled, CPU limit 값</td></tr>
+    <tr><td>컨테이너 안에서 만든 파일이 사라짐</td><td>쓰기 층은 컨테이너와 수명이 같음</td><td>볼륨 마운트 여부(8강)</td></tr>
+    <tr><td>“too many open files”</td><td>노드·컨테이너의 파일 핸들 한도</td><td><code>ulimit -n</code>, 노드 설정</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
