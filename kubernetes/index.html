@@ -910,6 +910,90 @@ kubectl exec deploy/shop -- printenv | grep -E 'LOG_LEVEL|PARTNER'           # �
     <tr><td>외부 비밀 동기화 실패</td><td>저장소 권한, 네트워크</td><td>ExternalSecret의 status, 오퍼레이터 로그</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 10강 ============ -->
+<article id="k10" data-num="10" data-part="4부 · 설정과 보안" data-short="보안: RBAC와 Pod Security" data-desc="누가 무엇을 할 수 있나, Pod가 할 수 있는 일 줄이기">
+  <p class="part">4부 · 설정과 보안</p>
+  <h2><span class="num">10</span>보안: RBAC, ServiceAccount, Pod Security</h2>
+  <p class="lede">쿠버네티스 보안은 두 질문입니다. <b>사람과 프로그램이 API로 무엇을 할 수 있나</b>(RBAC), 그리고 <b>Pod가 노드 위에서 무엇을 할 수 있나</b>(Pod Security). 둘 다 기본값은 생각보다 넓으니, 좁히는 것이 운영자의 일입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 290" role="img" aria-label="RBAC: 사용자나 ServiceAccount가 RoleBinding을 통해 Role에 연결되고, Role이 어떤 자원에 어떤 동작을 허용하는지 정한다">
+      <rect x="20" y="40" width="200" height="56" rx="8" class="n"/><text x="120" y="64" class="c bd">사람</text><text x="120" y="84" class="c sm">daniel@회사 (SSO 그룹)</text>
+      <rect x="20" y="130" width="200" height="56" rx="8" class="n"/><text x="120" y="154" class="c bd">ServiceAccount</text><text x="120" y="174" class="c sm">Pod 안의 프로그램</text>
+      <rect x="300" y="85" width="200" height="56" rx="8" class="ne"/><text x="400" y="110" class="c bd w">RoleBinding</text><text x="400" y="130" class="c w" style="font-size:11.5px">누구에게 · 어느 네임스페이스</text>
+      <rect x="580" y="85" width="200" height="56" rx="8" class="zp"/><text x="680" y="110" class="c bd">Role</text><text x="680" y="130" class="c sm">무엇을 할 수 있나</text>
+      <rect x="820" y="30" width="160" height="150" rx="8" class="n"/>
+      <text x="836" y="54" class="bd">허용 목록</text>
+      <text x="836" y="80" class="sm mo">pods: get, list</text>
+      <text x="836" y="102" class="sm mo">pods/log: get</text>
+      <text x="836" y="124" class="sm mo">deployments: get</text>
+      <text x="836" y="146" class="sm mo">secrets: (없음)</text>
+      <path d="M220 68L298 104" class="l"/><path d="M220 158L298 124" class="l"/><path d="M500 113H578" class="l"/><path d="M780 113H818" class="l"/>
+      <text x="20" y="236" class="sm">Role · RoleBinding = 네임스페이스 안에서만</text>
+      <text x="20" y="258" class="sm">ClusterRole · ClusterRoleBinding = 클러스터 전체 (노드, 모든 네임스페이스)</text>
+      <text x="580" y="236" class="sm hot">cluster-admin을 습관처럼 주지 않는다</text>
+      <text x="580" y="258" class="sm">“거부”는 없다: 허용한 것만 된다</text>
+    </svg></div>
+    <figcaption>RBAC은 허용만 있고 거부는 없습니다. 아무 Role도 연결되지 않으면 아무것도 못 합니다. 운영 모니터링 담당자라면 위처럼 Pod와 로그는 보되 Secret은 못 보는 Role이 적당합니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>사람의 인증</b>: 쿠버네티스는 사용자 DB가 없습니다. 인증서, OIDC(SSO), 클라우드 IAM으로 신원을 받고, RBAC으로 권한을 줍니다. 퇴사자 처리는 SSO에서 합니다.</li>
+    <li><b>ServiceAccount</b>: Pod 안 프로그램의 신원. 기본 ServiceAccount의 토큰이 Pod에 자동으로 들어가므로, API를 쓰지 않는 앱이라면 <code>automountServiceAccountToken: false</code>로 끕니다.</li>
+    <li><b>Pod Security Admission</b>: 네임스페이스 라벨로 세 단계 중 하나를 강제합니다. <code>privileged</code>(제한 없음), <code>baseline</code>(명백히 위험한 것 차단), <code>restricted</code>(root 금지, 권한 상승 금지 등). 예전의 PodSecurityPolicy는 1.25에서 제거됐습니다.</li>
+    <li><b>securityContext</b>: <code>runAsNonRoot</code>, <code>readOnlyRootFilesystem</code>, <code>allowPrivilegeEscalation: false</code>, <code>capabilities.drop: [ALL]</code>. restricted 수준을 통과하려면 이 정도가 필요합니다.</li>
+    <li><b>권한 점검</b>: <code>kubectl auth can-i</code>로 “이 사람이 이걸 할 수 있나”를 바로 확인합니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>예전엔 “WAS 계정(tomcat)으로만 실행, root 금지, 운영자는 sudo 일부만” 같은 서버 계정 정책과, JEUS·WebLogic 관리 콘솔의 관리자 역할 구분이 있었습니다. RBAC은 관리 콘솔 권한을, Pod Security는 서버 계정 정책을 대신합니다. 특히 “WAS를 root로 띄우지 않는다”는 오래된 원칙이 <code>runAsNonRoot</code> 한 줄로 강제된다는 점이 좋습니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">운영 조회용 Role과 연결</div><pre>apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: ops-viewer, namespace: shop-prod }
+rules:
+- apiGroups: [""]
+  resources: [pods, pods/log, services, endpoints, events, configmaps]
+  verbs: [get, list, watch]
+- apiGroups: [apps]
+  resources: [deployments, replicasets]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: ops-viewer, namespace: shop-prod }
+subjects:
+- { kind: Group, name: ops-team, apiGroup: rbac.authorization.k8s.io }
+roleRef: { kind: Role, name: ops-viewer, apiGroup: rbac.authorization.k8s.io }</pre></div>
+  <div class="code"><div class="cap">네임스페이스에 restricted 강제 + WAS의 securityContext</div><pre>kubectl label ns shop-prod pod-security.kubernetes.io/enforce=restricted
+
+# Deployment 안
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+      - name: shop
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true      # 쓰기가 필요한 /tmp 등은 emptyDir로
+          capabilities: { drop: [ALL] }</pre></div>
+  <div class="code"><div class="cap">점검</div><pre>kubectl auth can-i get secrets -n shop-prod --as=daniel
+kubectl auth can-i --list -n shop-prod --as=system:serviceaccount:shop-prod:default</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>Tomcat을 <code>readOnlyRootFilesystem</code>으로 돌리면 <code>work/</code>, <code>temp/</code>, <code>logs/</code>에 쓰지 못해 기동이 실패합니다. 이 디렉터리들만 emptyDir로 마운트하면 됩니다. 처음엔 번거롭지만, 침입자가 웹셸을 써 놓을 곳이 사라지는 효과가 큽니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>Forbidden: cannot list pods</td><td>RBAC 권한 없음</td><td><code>auth can-i</code>, RoleBinding의 subject 이름</td></tr>
+    <tr><td>Pod 생성 거부: violates PodSecurity</td><td>네임스페이스 수준보다 느슨한 설정</td><td>거부 메시지의 항목, securityContext</td></tr>
+    <tr><td>Read-only file system 에러</td><td>readOnlyRootFilesystem인데 쓰기 경로 있음</td><td>쓰기 경로를 emptyDir로</td></tr>
+    <tr><td>앱이 API에 접근해 정보 노출</td><td>기본 SA 토큰 자동 마운트, 넓은 권한</td><td>automount 끄기, SA 권한 점검</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
