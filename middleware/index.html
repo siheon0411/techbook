@@ -1360,7 +1360,7 @@ ansible-playbook -i inventory.ini deploy-was.yml -e version=1.4.2               
     <tr><td>손으로 고친 설정이 사라짐</td><td>드리프트</td><td>수정은 코드로만, 정기 <code>--check</code>로 차이 감지</td></tr>
     <tr><td>파이프라인은 성공인데 운영이 이상</td><td>운영에서 재빌드, 환경별 다른 산출물</td><td>산출물 버전·다이제스트 일치 여부</td></tr>
   </tbody></table></div>
-  <div class="next"><p><b>더 깊게</b>: GitOps와 Helm은 <a href="../kubernetes/index.html#k13">트랙 2의 13강</a>, Terraform과 클라우드 인프라는 트랙 3 · 클라우드(준비 중)에서 이어집니다.</p></div>
+  <div class="next"><p><b>더 깊게</b>: GitOps와 Helm은 <a href="../kubernetes/index.html#k13">트랙 2의 13강</a>, Terraform과 클라우드 인프라는 <a href="../cloud/index.html#c9">트랙 3 · 클라우드</a>에서 이어집니다.</p></div>
 </article>
 
 <!-- ============ 13강 ============ -->
@@ -1464,7 +1464,7 @@ CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"<
     <tr><td>한 WAS만 응답시간 높음</td><td>그 인스턴스 문제(힙, 디스크, 노드)</td><td>인스턴스별 비교, LB에서 제외 후 분석</td></tr>
     <tr><td>에러율만 오르고 응답시간 정상</td><td>빠르게 실패하는 요청</td><td>에러 트랜잭션의 예외 메시지, 최근 배포</td></tr>
   </tbody></table></div>
-  <div class="next"><p><b>더 깊게</b>: Prometheus, OpenTelemetry, SLO와 알림 설계는 트랙 4 · 관측과 AIOps(준비 중)에서 이어집니다.</p></div>
+  <div class="next"><p><b>더 깊게</b>: Prometheus, OpenTelemetry, SLO와 알림 설계는 <a href="../aiops/index.html#o2">트랙 4 · 관측과 AIOps</a>에서 이어집니다.</p></div>
 </article>
 
 <!-- ============ 14강 ============ -->
@@ -1533,7 +1533,7 @@ CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"<
     <tr><td>알림 수만 줄이기</td><td>묶다가 진짜 사건을 숨김</td><td>묶인 알림의 원본을 항상 펼쳐 볼 수 있게</td></tr>
     <tr><td>AI 제안을 그대로 실행</td><td>그럴듯하지만 틀린 원인과 조치</td><td>읽기 권한부터, 실행은 승인 후 단계적으로</td></tr>
   </tbody></table></div>
-  <div class="next"><p><b>더 깊게</b>: 이상 탐지, 원인 추정, 자동 조치는 트랙 4 · 관측과 AIOps(준비 중), LLM 자체의 인프라는 트랙 5 · AI 인프라(준비 중)에서 다룹니다.</p></div>
+  <div class="next"><p><b>더 깊게</b>: 이상 탐지, 원인 추정, 자동 조치는 <a href="../aiops/index.html#o8">트랙 4 · 관측과 AIOps</a>, LLM 자체의 인프라는 <a href="../ai-infra/index.html">트랙 5 · AI 인프라</a>에서 다룹니다.</p></div>
 </article>
 
 <!-- ============ 학습 일정 ============ -->
