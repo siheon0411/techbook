@@ -625,6 +625,80 @@ aws eks create-pod-identity-association --cluster-name prod \
     <tr><td>클러스터가 갑자기 버전 업그레이드됨</td><td>지원 종료 버전 자동 업그레이드</td><td>버전 지원 일정, 사전 업그레이드 계획</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 9강 ============ -->
+<article id="c9" data-num="9" data-part="5부 · 운영" data-short="Terraform과 IaC" data-desc="인프라를 코드로: plan과 apply, 상태 파일, 모듈, 협업">
+  <p class="part">5부 · 운영</p>
+  <h2><span class="num">9</span>Terraform: 인프라를 코드로</h2>
+  <p class="lede">콘솔에서 클릭으로 만든 인프라는 <b>누가, 왜, 어떻게 만들었는지</b> 남지 않습니다. Terraform은 VPC, 서브넷, 보안 그룹, LB, DB를 코드로 적고, 변경 전에 무엇이 바뀔지 보여 준 뒤 적용합니다. 트랙 1의 12강 Ansible이 서버 안을 맞췄다면, Terraform은 서버 바깥을 만듭니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 280" role="img" aria-label="Terraform 코드와 상태 파일, 실제 클라우드를 비교해 plan으로 변경 목록을 보여 주고, 리뷰 후 apply로 적용한다. 상태 파일은 원격 저장소에 잠금과 함께 둔다">
+      <rect x="20" y="40" width="200" height="80" rx="8" class="n"/><text x="120" y="70" class="c bd">코드 (.tf)</text><text x="120" y="92" class="c sm">원하는 인프라</text>
+      <rect x="20" y="150" width="200" height="80" rx="8" class="zp"/><text x="120" y="180" class="c bd">상태 파일</text><text x="120" y="202" class="c sm">지난번에 만든 것의 기록</text>
+      <rect x="300" y="90" width="180" height="90" rx="10" class="ne"/><text x="390" y="125" class="c bd w">terraform plan</text><text x="390" y="148" class="c w" style="font-size:11.5px">무엇이 바뀌나</text>
+      <path d="M220 80L298 118" class="l"/><path d="M220 190L298 152" class="l"/>
+      <rect x="540" y="70" width="200" height="130" rx="8" class="n"/>
+      <text x="556" y="96" class="bd">변경 목록</text>
+      <text x="556" y="122" class="sm mo emt">+ 2 추가</text>
+      <text x="556" y="144" class="sm mo">~ 1 변경</text>
+      <text x="556" y="166" class="sm mo hot">- 1 삭제  ← 꼭 확인</text>
+      <text x="556" y="188" class="sm">PR에 붙여 리뷰</text>
+      <path d="M480 135H538" class="l"/>
+      <rect x="800" y="90" width="180" height="90" rx="10" class="zg"/><text x="890" y="125" class="c bd">apply → 클라우드</text><text x="890" y="148" class="c sm">상태 파일 갱신</text>
+      <path d="M740 135H798" class="lg"/>
+      <text x="20" y="262" class="sm">상태 파일은 원격 저장소(오브젝트 저장소 + 잠금)에 둔다. 두 사람이 동시에 apply하면 망가진다.</text>
+    </svg></div>
+    <figcaption>plan이 핵심입니다. 적용 전에 “추가 2, 변경 1, 삭제 1”처럼 정확히 무엇이 바뀌는지 보여 주고, 그 결과를 PR에 붙여 리뷰합니다. 특히 삭제(-)와 “삭제 후 재생성(-/+)” 줄은 운영 자원이 날아가는 신호이니 반드시 사람이 확인합니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>프로바이더와 리소스</b>: 프로바이더가 클라우드 API를 감싸고, 리소스 블록 하나가 클라우드 자원 하나입니다. AWS·Azure·GCP뿐 아니라 국내 CSP, 쿠버네티스, DNS 서비스용 프로바이더도 있습니다.</li>
+    <li><b>상태 파일</b>: 코드의 리소스와 실제 자원 ID를 잇는 기록. 민감한 값이 들어 있을 수 있으니 암호화된 원격 저장소에 두고, 잠금(lock)으로 동시 실행을 막습니다. 절대 Git에 올리지 않습니다.</li>
+    <li><b>모듈</b>: “VPC 한 벌”, “WAS 오토스케일링 그룹 한 벌”을 묶어 재사용. 환경별로 변수만 바꿔 같은 모양을 찍어 냅니다.</li>
+    <li><b>드리프트</b>: 누군가 콘솔에서 직접 바꾸면 코드와 실제가 어긋납니다. 정기적으로 plan을 돌려 차이를 찾고, 콘솔 수정 권한 자체를 줄입니다.</li>
+    <li><b>도구 생태계</b>: Terraform의 오픈소스 갈래인 OpenTofu, 클라우드 자체 도구(CloudFormation, Bicep), 프로그래밍 언어로 쓰는 Pulumi 등이 있습니다. 개념은 같습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘 인프라의 “코드”는 구성도 엑셀, IP 관리 대장, 방화벽 신청서 사본이었고, 실제와 문서가 어긋나는 게 일상이었습니다. Terraform에서는 <b>코드가 곧 구성도</b>이고, plan이 곧 작업 계획서이며, Git 이력이 곧 변경 대장입니다. 온프렘에도 Terraform을 쓸 수 있습니다(VMware vSphere, 일부 네트워크 장비 프로바이더). 다만 API로 다룰 수 있는 장비여야 한다는 전제가 붙습니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">원격 상태 + 모듈 호출</div><pre>terraform {
+  backend "s3" {
+    bucket       = "corp-tfstate"
+    key          = "shop/prod/network.tfstate"
+    region       = "ap-northeast-2"
+    encrypt      = true
+    use_lockfile = true          # 동시 apply 방지
+  }
+}
+
+module "vpc" {
+  source   = "../modules/vpc"
+  name     = "shop-prod"
+  cidr     = "10.20.0.0/16"
+  azs      = ["ap-northeast-2a", "ap-northeast-2c"]
+}</pre></div>
+  <div class="code"><div class="cap">작업 순서</div><pre>terraform fmt -check &amp;&amp; terraform validate
+terraform plan -out=plan.bin          # 결과를 PR에 첨부
+terraform apply plan.bin              # 리뷰한 그 plan만 적용
+terraform plan -detailed-exitcode     # 정기 드리프트 점검: 종료 코드 2면 차이 있음</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>운영 DB나 버킷처럼 지워지면 안 되는 자원에는 <code>lifecycle { prevent_destroy = true }</code>를 걸어 두세요. 이름 하나 바꾸는 사소한 수정이 “삭제 후 재생성”이 되는 경우가 있는데, plan을 대충 넘기면 그대로 운영 DB가 사라집니다. 그리고 이미 콘솔로 만들어 둔 자원은 <code>import</code> 블록으로 코드에 편입할 수 있습니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>plan에 예상 못한 삭제·재생성</td><td>강제 재생성 속성 변경, 이름 변경</td><td>plan의 “forces replacement” 표시</td></tr>
+    <tr><td>Error acquiring the state lock</td><td>다른 실행 중, 이전 실행 비정상 종료</td><td>실행 중 작업 확인 후 잠금 해제</td></tr>
+    <tr><td>plan마다 같은 변경이 계속 나옴</td><td>드리프트, 사업자가 채우는 기본값</td><td>콘솔 수정 여부, 해당 속성 무시 설정</td></tr>
+    <tr><td>상태 파일에 비밀번호 노출</td><td>민감 값이 상태에 저장됨</td><td>원격 저장소 암호화·접근 제한, 비밀은 외부 저장소로</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
