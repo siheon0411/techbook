@@ -704,6 +704,93 @@ inhibit_rules:
     <tr><td>트래픽 적은 서비스에서 계속 오탐</td><td>작은 숫자의 변동이 큼</td><td>최소 요청 수 조건, 긴 창</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 9강 ============ -->
+<article id="o9" data-num="9" data-part="4부 · AIOps" data-short="상관 분석과 원인 추정" data-desc="알림 묶기, 토폴로지와 변경 이력, 원인 후보 좁히기">
+  <p class="part">4부 · AIOps</p>
+  <h2><span class="num">9</span>상관 분석과 원인 추정</h2>
+  <p class="lede">DB 하나가 느려지면 WAS 열 대의 응답 지연, 커넥션 풀 대기, WEB의 504, 외부 모니터링 실패가 한꺼번에 울립니다. 상관 분석은 이 알림 폭풍을 <b>하나의 사건으로 묶고</b>, 원인 추정은 그 안에서 <b>가장 먼저·가장 깊이 시작된 곳</b>을 후보로 올립니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="왼쪽에 흩어진 알림 여러 개가 시간, 토폴로지, 변경 이력 세 기준으로 하나의 사건으로 묶이고, 의존 관계를 따라 가장 깊은 곳의 DB와 직전 인덱스 변경이 원인 후보로 올라간다">
+      <rect x="20" y="20" width="250" height="290" rx="12" class="zp"/>
+      <text x="36" y="46" class="bd">09:12~09:14 알림 23건</text>
+      <text x="36" y="76" class="mo" style="font-size:11.5px">WEB 504 비율 상승 ×2</text>
+      <text x="36" y="100" class="mo" style="font-size:11.5px">WAS p95 지연 ×10</text>
+      <text x="36" y="124" class="mo" style="font-size:11.5px">커넥션 풀 대기 ×6</text>
+      <text x="36" y="148" class="mo" style="font-size:11.5px">주문 SLO 빠른 소진 ×1</text>
+      <text x="36" y="172" class="mo" style="font-size:11.5px">외부 URL 점검 실패 ×2</text>
+      <text x="36" y="196" class="mo" style="font-size:11.5px">DB 활성 세션 급증 ×1</text>
+      <text x="36" y="220" class="mo" style="font-size:11.5px">DB CPU 상승 ×1</text>
+      <text x="36" y="260" class="sm">사람이 하나씩 보면</text><text x="36" y="278" class="sm">“어디부터 봐야 하나”</text>
+
+      <rect x="310" y="20" width="200" height="290" rx="12" class="zn"/>
+      <text x="410" y="46" class="c bd">묶는 기준</text>
+      <rect x="326" y="62" width="168" height="66" rx="8" class="n"/><text x="410" y="88" class="c bd">시간</text><text x="410" y="108" class="c sm">몇 분 안에 함께 시작</text>
+      <rect x="326" y="140" width="168" height="66" rx="8" class="n"/><text x="410" y="166" class="c bd">토폴로지</text><text x="410" y="186" class="c sm">무엇이 무엇을 부르나</text>
+      <rect x="326" y="218" width="168" height="66" rx="8" class="n"/><text x="410" y="244" class="c bd">변경 이력</text><text x="410" y="264" class="c sm">배포 · 설정 · 인프라</text>
+      <path d="M270 165H308" class="lg"/>
+
+      <rect x="550" y="20" width="430" height="290" rx="12" class="zg"/>
+      <text x="566" y="46" class="bd">사건 1건 · 원인 후보 순위</text>
+      <rect x="570" y="64" width="90" height="36" rx="6" class="n"/><text x="615" y="87" class="c">WEB</text>
+      <rect x="570" y="124" width="90" height="36" rx="6" class="n"/><text x="615" y="147" class="c">WAS ×10</text>
+      <rect x="570" y="184" width="90" height="36" rx="6" class="n"/><text x="615" y="207" class="c">커넥션 풀</text>
+      <rect x="570" y="244" width="90" height="36" rx="6" class="hb"/><text x="615" y="267" class="c" style="fill:#fff;font-weight:600">DB</text>
+      <path d="M615 100V122" class="l"/><path d="M615 160V182" class="l"/><path d="M615 220V242" class="l"/>
+      <text x="680" y="88" class="sm">09:13:40 증상 (가장 늦게)</text>
+      <text x="680" y="148" class="sm">09:13:05</text>
+      <text x="680" y="208" class="sm">09:12:30</text>
+      <text x="680" y="262" class="hot bd" style="font-size:12.5px">09:12:10 가장 먼저 · 가장 깊음</text>
+      <rect x="760" y="118" width="208" height="80" rx="8" class="n"/>
+      <text x="772" y="142" class="bd">원인 후보</text>
+      <text x="772" y="164" style="font-size:12px">1. DB: 09:05 인덱스 삭제 배포</text>
+      <text x="772" y="184" style="font-size:12px">2. DB: SQL 실행 계획 변경</text>
+      <text x="566" y="298" class="sm">사람은 후보 1부터 확인 → 확인 결과를 다시 학습</text>
+    </svg></div>
+    <figcaption>원인 추정의 기본 원리는 단순합니다. <b>의존 관계의 아래쪽</b>에서, <b>가장 먼저</b> 시작된 이상, 그리고 그 직전의 <b>변경</b>. 장애의 상당수가 변경 직후에 일어나기 때문에, 변경 이력이 이어져 있는 것만으로도 원인 찾기가 크게 빨라집니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>이벤트 묶기</b>: 같은 시간대, 같은 서비스 경로, 같은 인프라(노드, AZ)에 속한 알림을 하나의 사건으로 묶어 사람에게는 한 번만 알립니다. 6강의 Alertmanager 묶기가 정적 규칙 버전이고, AIOps 도구는 이를 학습으로 확장합니다.</li>
+    <li><b>토폴로지</b>: 무엇이 무엇을 부르는지의 지도. 분산 추적(4강)과 APM 서비스 지도(5강), 쿠버네티스 리소스 관계, CMDB에서 얻습니다. 지도 없이는 “같은 시간에 울렸다”만 알 수 있고, “무엇 때문에”는 알 수 없습니다.</li>
+    <li><b>변경 이벤트</b>: 배포, 설정 변경, 스케일 조정, 인증서 교체, DB 스키마 변경을 모두 같은 타임라인에 이벤트로 남깁니다. 그래프 위에 세로선으로 겹쳐 그리면 사람에게도 효과가 큽니다.</li>
+    <li><b>상관은 인과가 아님</b>: 함께 오른 지표가 원인과 결과일 수도, 둘 다 다른 원인의 결과일 수도 있습니다. 그래서 결과는 “원인”이 아니라 <b>“확인할 후보 순위”</b>로 내놓습니다.</li>
+    <li><b>피드백</b>: 사람이 “후보 1이 맞았다/틀렸다”를 표시하면 다음 추정이 좋아집니다. 7강 포스트모템의 원인 항목이 그대로 학습 데이터가 됩니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>예전에 이 일을 하던 것은 <b>경험 많은 한 사람</b>이었습니다. 알림 목록을 보고 “이건 DB 쪽이네”라고 바로 말하는 사람. 그 판단의 재료는 머릿속 구성도, 최근 작업 일정, 과거 장애 기억이었죠. 상관 분석과 원인 추정은 그 세 가지를 <b>토폴로지 데이터, 변경 이벤트, 과거 사건 기록</b>으로 꺼내 시스템에 넣는 일입니다. 그 사람이 휴가 가거나 퇴사해도 판단의 재료가 남는다는 것, 인수인계 관점에서 가장 큰 가치입니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">변경 이벤트를 남기기 — 배포 파이프라인 마지막 단계 (Grafana 주석 API 예)</div><pre>curl -s -X POST "$GRAFANA_URL/api/annotations" \
+  -H "Authorization: Bearer $GRAFANA_TOKEN" -H "Content-Type: application/json" \
+  -d '{"tags":["deploy","shop","prd"],
+       "text":"shop 1.4.2 배포 (커밋 a1b2c3d, 담당 플랫폼팀)"}'</pre></div>
+
+  <div class="code"><div class="cap">사건 묶기 규칙의 출발점 (의사 규칙)</div><pre>같은 사건으로 묶는다:
+  - 5분 안에 시작했고
+  - 서비스 지도에서 서로 2단계 이내로 연결되어 있거나
+  - 같은 노드·AZ·DB 인스턴스를 공유하면
+원인 후보 순위:
+  1. 의존 관계 가장 아래쪽 + 가장 먼저 시작한 이상
+  2. 사건 시작 30분 이내의 변경 이벤트가 있는 구성 요소
+  3. 과거 비슷한 사건(같은 알림 조합)의 확인된 원인</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>원인 추정 도구를 사기 전에 해 볼 것이 있습니다. 모든 대시보드에 <b>배포 주석</b>을 겹쳐 그리는 것입니다. 비용은 거의 없고, 그래프가 꺾인 자리에 세로선이 있으면 회의 시간이 절반이 됩니다. 이것이 상관 분석의 가장 싼 형태입니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>관계없는 알림까지 한 사건으로 묶임</td><td>시간만으로 묶음</td><td>토폴로지 조건 추가</td></tr>
+    <tr><td>원인 후보가 매번 “결과” 쪽</td><td>토폴로지가 낡았거나 없음</td><td>추적 기반 서비스 지도 최신화</td></tr>
+    <tr><td>변경 직후 장애인데 후보에 없음</td><td>변경이 이벤트로 남지 않음(수작업 변경)</td><td>수동 작업도 기록하는 절차</td></tr>
+    <tr><td>도구를 아무도 안 믿음</td><td>틀린 후보에 대한 피드백 경로 없음</td><td>맞음/틀림 표시, 회고 연결</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
