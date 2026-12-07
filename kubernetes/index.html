@@ -750,6 +750,86 @@ spec:
     <tr><td>이전 후 업로드 413, 긴 요청 504</td><td>annotation으로 주던 설정 누락</td><td>이전 전후 설정 대조표</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 8강 ============ -->
+<article id="k8" data-num="8" data-part="3부 · 네트워크와 저장소" data-short="스토리지" data-desc="PV·PVC·StorageClass, 상태 있는 앱, 파일 업로드 디렉터리의 행방">
+  <p class="part">3부 · 네트워크와 저장소</p>
+  <h2><span class="num">8</span>스토리지: 사라지지 않는 디스크</h2>
+  <p class="lede">컨테이너의 파일은 컨테이너와 함께 사라집니다(1강). 남아야 하는 데이터는 Pod 밖의 볼륨에 둡니다. 쿠버네티스는 이걸 <b>요청(PVC)</b>과 <b>실제 디스크(PV)</b>로 나누고, 그 사이를 <b>StorageClass</b>가 자동으로 이어 줍니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 280" role="img" aria-label="Pod가 PVC로 저장소를 요청하면 StorageClass와 CSI 드라이버가 실제 디스크를 만들어 PV로 연결한다">
+      <rect x="20" y="90" width="160" height="70" rx="8" class="n"/><text x="100" y="120" class="c bd">Pod</text><text x="100" y="142" class="c sm mo">/data 마운트</text>
+      <path d="M180 125H228" class="l"/>
+      <rect x="230" y="90" width="180" height="70" rx="8" class="ne"/><text x="320" y="118" class="c bd w">PVC</text><text x="320" y="140" class="c w" style="font-size:11.5px">“20Gi, RWO 주세요”</text>
+      <path d="M410 125H458" class="l"/>
+      <rect x="460" y="90" width="180" height="70" rx="8" class="zp"/><text x="550" y="118" class="c bd">StorageClass</text><text x="550" y="140" class="c sm">종류·성능·삭제 정책</text>
+      <path d="M640 125H688" class="l"/>
+      <rect x="690" y="90" width="130" height="70" rx="8" class="n"/><text x="755" y="118" class="c bd">CSI 드라이버</text><text x="755" y="140" class="c sm">디스크 생성</text>
+      <path d="M820 125H858" class="l"/>
+      <rect x="860" y="90" width="120" height="70" rx="8" class="n"/><text x="920" y="118" class="c bd">PV</text><text x="920" y="140" class="c sm">실제 디스크</text>
+      <path d="M920 160V200H320V162" class="lg"/><text x="620" y="218" class="c sm emt">바인딩: 이 PVC는 이 PV를 쓴다</text>
+      <text x="320" y="70" class="c sm">개발자가 쓰는 것</text>
+      <text x="755" y="70" class="c sm">플랫폼이 준비하는 것</text>
+      <text x="20" y="256" class="sm">디스크 종류: 블록(클라우드 디스크, SAN) · 파일(NFS, NAS) · 로컬 디스크 · 분산(Ceph)</text>
+    </svg></div>
+    <figcaption>개발자는 “20Gi짜리 디스크”라고만 요청하고, 어떤 스토리지에 어떻게 만들지는 StorageClass와 CSI 드라이버가 정합니다. 서버 담당자에게 디스크 할당을 요청하던 과정을 객체 두 개로 바꾼 셈입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>접근 모드</b>: RWO(노드 하나에서 읽기·쓰기), RWX(여러 노드에서 동시에, NFS 류), ROX(읽기 전용 공유), RWOP(Pod 하나만). 블록 디스크는 대개 RWO만 됩니다.</li>
+    <li><b>회수 정책</b>: <code>Delete</code>(PVC를 지우면 디스크도 삭제, 동적 생성 기본값), <code>Retain</code>(디스크는 남김). 운영 데이터는 Retain을 검토합니다.</li>
+    <li><b>바인딩 시점</b>: <code>WaitForFirstConsumer</code>는 Pod가 어느 노드(가용 영역)에 놓일지 정해진 뒤 디스크를 만듭니다. 이게 없으면 디스크는 A 영역, Pod는 B 영역에 생겨 영원히 Pending이 될 수 있습니다.</li>
+    <li><b>StatefulSet과 PVC</b>: <code>volumeClaimTemplates</code>로 Pod마다 PVC를 하나씩 자동으로 만들고, Pod가 재생성돼도 같은 PVC에 다시 붙습니다.</li>
+    <li><b>임시 저장</b>: <code>emptyDir</code>는 Pod 수명 동안만 있는 공유 폴더입니다. 힙 덤프나 임시 파일용으로 쓰되, 노드 디스크를 먹으므로 크기 제한(<code>sizeLimit</code>)을 둡니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>WAS 운영에서 디스크 이야기는 대개 <b>업로드 파일 디렉터리</b>와 <b>NAS 공유</b>였습니다. WAS 두 대가 같은 NAS를 마운트해 업로드 파일을 나눠 썼죠. 쿠버네티스에서도 RWX 볼륨(NFS 기반)으로 같은 구성이 가능하지만, 요즘은 파일을 <b>오브젝트 스토리지(S3 호환)</b>로 보내고 WAS는 디스크 없이 상태 없게 만드는 쪽을 권합니다. 로그 디렉터리는 볼륨 대신 표준출력 + 수집기(트랙 1의 6강 미리 보기)로 바뀝니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">StorageClass와 PVC</div><pre>apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: { name: fast-retain }
+provisioner: ebs.csi.aws.com            # 환경에 맞는 CSI 드라이버
+parameters: { type: gp3 }
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: upload, namespace: shop-prod }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: fast-retain
+  resources: { requests: { storage: 20Gi } }</pre></div>
+  <div class="code"><div class="cap">힙 덤프용 임시 볼륨 (트랙 1의 3·8강과 연결)</div><pre>  volumes:
+  - name: dumps
+    emptyDir: { sizeLimit: 6Gi }
+  containers:
+  - name: shop
+    env:
+    - name: JAVA_TOOL_OPTIONS
+      value: "-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps"
+    volumeMounts: [{ name: dumps, mountPath: /dumps }]
+# 주의: emptyDir는 Pod가 지워지면 사라진다. 컨테이너 재시작에는 남는다.</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>OOM 힙 덤프를 emptyDir에 받아 두면 <b>컨테이너가 재시작돼도 Pod가 살아 있는 동안은</b> 남아 있습니다. 이때 바로 <code>kubectl cp</code>로 꺼내야 합니다. Pod가 재배포되면 사라지니까요. 더 확실하게 하려면 덤프 볼륨을 PVC로 두거나, 사이드카가 오브젝트 스토리지로 올려 두게 합니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>PVC가 Pending</td><td>StorageClass 없음, CSI 이상, 용량·쿼터</td><td><code>describe pvc</code>의 Events</td></tr>
+    <tr><td>Pod가 다른 노드로 못 옮겨 감</td><td>RWO 디스크가 이전 노드에 붙어 있음</td><td>VolumeAttachment, 이전 노드 상태</td></tr>
+    <tr><td>Pod Pending: volume node affinity conflict</td><td>디스크와 노드의 가용 영역 불일치</td><td>WaitForFirstConsumer 여부</td></tr>
+    <tr><td>PVC 지웠더니 데이터도 사라짐</td><td>reclaimPolicy Delete</td><td>중요 데이터는 Retain, 스냅샷 백업</td></tr>
+    <tr><td>노드 디스크 가득, Pod 축출(Evicted)</td><td>emptyDir·로그가 노드 디스크 점유</td><td>sizeLimit, ephemeral-storage 요청·한도</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
