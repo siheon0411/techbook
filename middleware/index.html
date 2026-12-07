@@ -238,6 +238,10 @@ uri_app     Uri = "/", SvrType = JSV, SvrName = MyGroup
 # 수정 후: wscfl -i http.m  (컴파일)  →  wsdown / wsboot
 # JEUS 웹 커넥션의 registration-id 가 *SERVER 이름(MyGroup)과 같아야 붙는다</pre></div>
 
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>쿠버네티스에서는 WEB의 프록시 규칙이 <b>Ingress·Gateway</b>로, upstream 목록이 <b>Service</b>로, WAS 한 대가 <b>Pod</b> 하나로 바뀝니다(<a href="../kubernetes/index.html#k0">트랙 2 · 0강</a>). 클라우드에서는 DMZ와 내부망이 <b>퍼블릭·프라이빗 서브넷</b>으로, 방화벽이 <b>보안 그룹</b>으로, L4가 <b>매니지드 로드밸런서</b>로 바뀝니다(트랙 3).</p>
+  </div>
+
   <div class="memo"><strong>현장 메모</strong>
     <p>WAS가 찍는 사용자 IP가 전부 WEB 서버 IP라면 <code>X-Forwarded-For</code> 헤더가 전달되지 않는 겁니다. WEB에서 헤더를 넣고, Tomcat은 <code>RemoteIpValve</code>를 켜야 앱과 로그에 실제 IP가 찍힙니다.</p>
   </div>
@@ -319,6 +323,10 @@ curl -o /dev/null -s -w '%{http_code} %{time_total}s\n' https://www.example.com/
 ss -lntp | grep -E ':(80|443|8080|8009|9900) '            # 누가 어떤 포트를 LISTEN 중인가 (root)
 nc -zv 10.0.1.11 8080                                      # WEB 서버에서 WAS 포트가 열렸나 (방화벽)</pre></div>
 
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>클라우드 로드밸런서와 쿠버네티스 Ingress도 똑같이 502·503·504를 만듭니다. 쿠버네티스에서 503이 보이면 먼저 “Ready인 Pod가 하나라도 있나”부터 봅니다(<a href="../kubernetes/index.html#k6">트랙 2 · 6강</a>). 포트는 Pod 포트, Service 포트, 노드 포트로 층이 하나 더 생깁니다.</p>
+  </div>
+
   <div class="memo"><strong>현장 메모</strong>
     <p>Nginx의 <code>proxy_read_timeout</code> 기본값은 60초입니다. 오래 걸리는 배치성 화면 때문에 이 값을 늘리기 전에, 그 시간 동안 WAS 스레드 하나가 묶인다는 것(4강)을 먼저 생각하세요. 파일 업로드가 413으로 막히면 <code>client_max_body_size</code>(기본 1MB)입니다.</p>
   </div>
@@ -397,6 +405,10 @@ nc -zv 10.0.1.11 8080                                      # WEB 서버에서 WA
 jcmd $PID GC.heap_info          # 영역별 사용량
 jstat -gcutil $PID 1000         # 1초마다 E(Eden) O(Old) M(Meta) %, YGC/FGC 횟수
 #  O가 GC 뒤에도 계속 높게 남고 FGC가 빠르게 늘면 → 누수 또는 힙 부족</pre></div>
+
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>컨테이너에서는 -Xmx 대신 <b>메모리 limit</b>이 진짜 상한입니다. 힙 + 힙 밖이 limit을 넘으면 JVM의 OOM이 아니라 커널이 컨테이너를 죽입니다(OOMKilled, 종료 코드 137). 그래서 <code>-XX:MaxRAMPercentage</code>로 limit의 70~75%만 힙에 줍니다(<a href="../kubernetes/index.html#k11">트랙 2 · 11강</a>).</p>
+  </div>
 
   <div class="memo"><strong>현장 메모</strong>
     <p>WAS가 로그 한 줄 없이 사라졌다면 JVM이 아니라 <b>리눅스 OOM Killer</b>일 수 있습니다. 힙 + 힙 밖 합계가 물리 메모리를 넘으면 커널이 프로세스를 죽입니다. <code>dmesg -T | grep -i kill</code>로 확인하세요. 그리고 <code>HeapDumpOnOutOfMemoryError</code>는 평소에 켜 두세요. OOM은 재현이 어려워서, 그 순간의 덤프가 거의 유일한 증거입니다.</p>
@@ -484,6 +496,10 @@ jstat -gcutil $PID 1000         # 1초마다 E(Eden) O(Old) M(Meta) %, YGC/FGC �
       connection-timeout: 3000      # 3초 안에 못 빌리면 예외 (기본 30초)
       max-lifetime: 1740000         # 방화벽·DB의 idle 끊김 시간보다 짧게
       leak-detection-threshold: 20000   # 20초 넘게 안 돌려주면 로그로 경고</pre></div>
+
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>쿠버네티스에서는 WAS 대수를 <b>HPA</b>가 부하에 따라 자동으로 늘리고 줄입니다. 그만큼 “WAS 수 × 커넥션 풀 크기 ≤ DB 최대 세션” 계산이 더 중요해집니다. Pod가 20개로 늘면 DB 연결도 그만큼 늘기 때문입니다(<a href="../kubernetes/index.html#k12">트랙 2 · 12강</a>).</p>
+  </div>
 
   <div class="memo"><strong>현장 메모</strong>
     <p>“아침 첫 요청만 에러가 나요”의 범인은 대개 <b>방화벽</b>입니다. WAS와 DB 사이 방화벽이 밤새 idle 세션을 조용히 끊고, 풀은 끊긴 줄 모르는 연결을 빌려 줍니다. 풀의 <code>max-lifetime</code>을 방화벽 세션 타임아웃보다 짧게 두거나, 빌릴 때 검증(validation)을 켜세요.</p>
@@ -574,6 +590,10 @@ worker.lb.sticky_session=true</pre></div>
     &lt;session-timeout&gt;30&lt;/session-timeout&gt;   &lt;!-- 분 --&gt;
 &lt;/session-config&gt;</pre></div>
 
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>쿠버네티스와 클라우드에서는 WAS가 수시로 생기고 사라지므로 sticky·복제보다 <b>외부 세션 저장소</b>(Redis, 클라우드 매니지드 캐시)가 기본 선택이 됩니다. WAS를 “상태 없는” 상태로 만드는 것이 무중단 배포와 자동 확장의 전제입니다.</p>
+  </div>
+
   <div class="memo"><strong>현장 메모</strong>
     <p><code>ip_hash</code>는 회사·통신사 NAT 뒤의 사용자들이 같은 IP로 보여서 한 WAS로 몰릴 수 있습니다. “두 대인데 한 대만 바쁘다”면 의심해 보세요. 간헐적 로그아웃 민원은 브라우저 개발자 도구에서 JSESSIONID 꼬리(.was1)와 실제로 응답한 WAS를 맞춰 보면 대부분 풀립니다.</p>
   </div>
@@ -650,6 +670,10 @@ CustomLog logs/access_log timed</pre></div>
 awk '{print $9}' access.log | sort | uniq -c | sort -rn       # 상태 코드별 건수 (combined 포맷)
 grep 'rt=' access.log | awk -F'rt=' '{split($2,a," "); if (a[1]+0 &gt; 3) print}'   # 3초 넘는 요청 (위 nginx 포맷)
 df -h /app; du -sh /app/tomcat/logs/* | sort -h | tail       # 디스크 범인 찾기</pre></div>
+
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>컨테이너에서는 로그를 파일 대신 <b>표준출력</b>으로 내보내고, 노드의 수집기(Fluent Bit 등)가 모아 Loki·Elasticsearch나 클라우드 로그 서비스로 보냅니다. Pod가 지워지면 안의 파일도 사라지므로 <code>kubectl logs --previous</code>와 중앙 수집이 필수입니다(<a href="../kubernetes/index.html#k15">트랙 2 · 15강</a>, 트랙 4).</p>
+  </div>
 
   <div class="memo"><strong>현장 메모</strong>
     <p>큰 로그 파일을 <code>rm</code>으로 지웠는데 디스크가 안 줄면, 프로세스가 아직 그 파일을 쥐고 있는 겁니다. <code>lsof +L1</code>로 확인하세요. 운영 중인 로그는 지우지 말고 <code>: &gt; catalina.out</code>으로 비우는 게 안전합니다.</p>
@@ -737,6 +761,10 @@ openssl x509 -noout -pubkey -in server.crt | openssl sha256
 openssl pkey -pubout -in server.key | openssl sha256
 # JKS 안의 인증서와 유효기간
 keytool -list -v -keystore keystore.jks | grep -E 'Alias|Valid'</pre></div>
+
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>쿠버네티스에서는 <b>cert-manager</b>가 인증서 발급·갱신을 자동으로 하고, 클라우드는 로드밸런서에 붙는 <b>매니지드 인증서</b>(예: AWS ACM)를 제공합니다. 인증서 수명이 짧아질수록 이런 자동화가 사실상 필수가 됩니다.</p>
+  </div>
 
   <div class="memo"><strong>현장 메모</strong>
     <p>“PC 브라우저는 되는데 모바일 앱이나 Java 연동만 실패해요”는 거의 항상 <b>중간 인증서 누락</b>입니다. PC 브라우저는 예전에 받아 둔 중간 인증서를 알아서 채워 넣어 증상을 숨깁니다. 반대로 우리 WAS가 외부 API를 부를 때 <code>PKIX path building failed</code>가 나면 Java truststore(cacerts)에 상대 CA가 없는 것입니다.</p>
@@ -840,6 +868,10 @@ jcmd $PID GC.heap_dump /dump/heap_$(date +%F_%H%M).hprof</pre></div>
     <tr><td>완전 멈춤</td><td><code>Found one Java-level deadlock</code></td><td>데드락. 재기동 후 개발 수정</td></tr>
   </tbody></table></div>
 
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>쿠버네티스는 죽은 Pod를 바로 다시 띄워 줍니다. 편하지만 <b>증거도 같이 사라집니다</b>. <code>kubectl logs --previous</code>, <code>kubectl exec … jcmd 1 Thread.print</code>, 그리고 힙 덤프를 남길 볼륨을 미리 준비해 두세요(<a href="../kubernetes/index.html#k15">트랙 2 · 15강</a>).</p>
+  </div>
+
   <div class="memo"><strong>현장 메모</strong>
     <p>장애 때 머리가 하얘지는 건 누구나 같습니다. 위 명령들을 <b>스크립트 하나로 미리 만들어</b> 서버마다 같은 경로에 둬 두세요. 덤프 3회, <code>jstat</code>, <code>top -H</code>, <code>netstat</code> 요약, 최근 로그 1000줄을 한 폴더에 모으는 정도면 충분합니다. 이 스크립트가 나중에 자동 조치(12·14강)의 출발점이 됩니다.</p>
   </div>
@@ -926,6 +958,10 @@ for i in $(seq 1 100); do curl -fs http://$TARGET:8080/health &amp;&amp; break; 
 # 5) 워밍업 후 LB에 복귀</pre></div>
   <div class="code"><div class="cap">Spring Boot — 종료 신호를 받으면 처리 중 요청을 마치고 내려감</div><pre>server.shutdown=graceful
 spring.lifecycle.timeout-per-shutdown-phase=30s</pre></div>
+
+  <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
+    <p>이 강의의 네 단계를 쿠버네티스 Deployment는 <code>RollingUpdate</code> 설정 하나로 자동 반복합니다(<a href="../kubernetes/index.html#k5">트랙 2 · 5강</a>). 클라우드에서는 블루/그린을 로드밸런서 대상 그룹 전환이나 인스턴스 그룹 교체로 쉽게 할 수 있습니다(트랙 3).</p>
+  </div>
 
   <div class="memo"><strong>현장 메모</strong>
     <p>배포 사고의 대부분은 기술이 아니라 <b>순서</b>에서 납니다. LB에서 빼기 전에 WAS를 내리면 그 사이 요청이 502가 됩니다. 손으로 할 때도 체크리스트를 꼭 보고, 반복되면 Ansible(12강)로 순서 자체를 코드로 고정하세요.</p>
