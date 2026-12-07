@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미들웨어 운영 핸드북</title>
+<meta name="description" content="WEB/WAS 운영자를 위한 실무 교재. 기본 구조부터 쿠버네티스, APM, AIOps까지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkg"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkh"/></marker>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#home"><i></i>Techbook · 미들웨어 운영</a>
+  <span class="ver">2026.12 초판 · 계속 고쳐 쓰는 교재</span>
+</header>
+
+<div class="wrap">
+<aside class="side" aria-label="강의 목차"><nav id="nav"></nav></aside>
+<main>
+
+<!-- ============ 표지 ============ -->
+<article id="home">
+  <section class="cover">
+    <div>
+      <h1>미들웨어 운영 핸드북</h1>
+      <p>WEB·WAS를 맡은 운영자가 알아야 할 것을, 구조도와 실제 설정과 장애 사례로 정리했습니다. 기본 구조에서 출발해 컨테이너, 쿠버네티스, APM, AIOps까지 갑니다.</p>
+    </div>
+    <dl>
+      <dt>14강</dt><dd>기본 구조 → 운영 → 현대화 → 관측</dd>
+      <dt>3회</dt><dd>직접 띄워 보고 고장 내 보는 실습</dd>
+      <dt>강의마다</dt><dd>구조도, 설정 예시, 장애 확인표</dd>
+    </dl>
+  </section>
+
+  <figure class="dg">
+    <div class="sc">
+    <svg class="d" viewBox="0 0 1000 350" role="img" aria-label="사용자에서 LB, WEB, WAS 두 대, DB로 이어지는 운영 구조와 각 지점에서 다루는 강의 번호">
+      <rect x="10" y="20" width="140" height="310" rx="10" class="zn"/>
+      <rect x="160" y="20" width="330" height="310" rx="10" class="zp"/>
+      <rect x="500" y="20" width="490" height="310" rx="10" class="zg"/>
+      <text x="24" y="318" class="sm">인터넷</text>
+      <text x="174" y="318" class="sm">DMZ</text>
+      <text x="514" y="318" class="sm">내부망</text>
+
+      <rect x="25" y="150" width="110" height="56" rx="8" class="n"/>
+      <text x="80" y="183" class="c bd">사용자</text>
+      <rect x="180" y="150" width="100" height="56" rx="8" class="n"/>
+      <text x="230" y="183" class="c bd">L4 / LB</text>
+      <rect x="310" y="145" width="160" height="66" rx="8" class="ne"/>
+      <text x="390" y="173" class="c bd w">WEB 서버</text>
+      <text x="390" y="194" class="c w" style="font-size:11.5px">Nginx · Apache · WebtoB</text>
+
+      <rect x="560" y="80" width="170" height="66" rx="8" class="n"/>
+      <text x="645" y="108" class="c bd">WAS 1</text>
+      <text x="645" y="128" class="c sm">JVM · Tomcat / JEUS</text>
+      <rect x="560" y="220" width="170" height="66" rx="8" class="n"/>
+      <text x="645" y="248" class="c bd">WAS 2</text>
+      <text x="645" y="268" class="c sm">JVM · Tomcat / JEUS</text>
+      <rect x="840" y="150" width="130" height="56" rx="8" class="n"/>
+      <text x="905" y="183" class="c bd">DB</text>
+
+      <path d="M135 178H178" class="l"/>
+      <path d="M280 178H308" class="l"/>
+      <path d="M470 178H525V113H558" class="lg"/>
+      <path d="M525 178V253H558" class="lg"/>
+      <path d="M730 113H790V170H838" class="l"/>
+      <path d="M730 253H790V186H838" class="l"/>
+      <path d="M645 146V220" class="ld"/>
+
+      <g>
+        <circle cx="157" cy="128" r="13" class="hb"/><text x="157" y="132.5" class="bn">2</text><text x="175" y="132" class="sm">HTTP</text>
+        <circle cx="230" cy="128" r="13" class="hb"/><text x="230" y="132.5" class="bn">7</text><text x="248" y="132" class="sm">TLS</text>
+        <circle cx="495" cy="58" r="13" class="hb"/><text x="495" y="62.5" class="bn">1</text><text x="513" y="62" class="sm">WEB↔WAS 연결</text>
+        <circle cx="730" cy="80" r="13" class="hb"/><text x="730" y="84.5" class="bn">3</text><text x="748" y="84" class="sm">JVM</text>
+        <circle cx="812" cy="128" r="13" class="hb"/><text x="812" y="132.5" class="bn">4</text><text x="830" y="132" class="sm">커넥션 풀</text>
+        <circle cx="645" cy="183" r="13" class="hb"/><text x="645" y="187.5" class="bn">5</text><text x="663" y="187" class="sm">세션</text>
+        <circle cx="390" cy="236" r="13" class="hb"/><text x="390" y="240.5" class="bn">6</text><text x="408" y="240" class="sm">로그</text>
+        <circle cx="730" cy="220" r="13" class="hb"/><text x="730" y="224.5" class="bn">8</text><text x="748" y="224" class="sm">장애 대응</text>
+        <circle cx="645" cy="306" r="13" class="hb"/><text x="645" y="310.5" class="bn">9</text><text x="663" y="310" class="sm">무중단 배포</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>이 교재 전체의 지도입니다. 빨간 번호는 그 지점을 다루는 강의입니다. 10~14강은 이 그림 전체를 컨테이너와 쿠버네티스 위로 옮기고(10~12), 그 위에서 무엇을 어떻게 지켜보는지(13~14)를 다룹니다.</figcaption>
+  </figure>
+
+  <h3>읽는 법</h3>
+  <ul class="k">
+    <li>강의마다 순서가 같습니다. <b>핵심 개념 → 구조도 → 설정 예시 → 자주 나는 장애와 확인 순서</b>. 분홍색 상자는 교과서에 잘 안 나오는 현장 메모입니다.</li>
+    <li>설정 예시는 실제 형식에 맞췄지만 IP·경로·숫자는 예시입니다. 특히 WebtoB·JEUS는 버전마다 항목 이름이 조금씩 다르니 설치된 버전의 매뉴얼과 맞춰 보세요.</li>
+    <li>10강부터는 표 하나로 <b>“기존에 하던 일이 여기선 무엇이 되었나”</b>를 먼저 보여줍니다. 새 기술도 결국 1~9강의 문제를 다른 방식으로 푸는 것입니다.</li>
+  </ul>
+
+  <h3>목차</h3>
+  <div id="toc" class="toc"></div>
+</article>
+
+<!-- ============ 1강 ============ -->
+<article id="l1" data-num="1" data-part="1부 · 기본 구조" data-short="WEB과 WAS" data-desc="왜 둘로 나누는지, 어떻게 연결하는지, DMZ와 내부망">
+  <p class="part">1부 · 기본 구조</p>
+  <h2><span class="num">1</span>WEB과 WAS, 왜 나눠서 두나</h2>
+  <p class="lede">WEB 서버는 접속을 받고 정적 파일을 내주는 문지기이고, WAS는 자바 코드를 실행하는 일꾼입니다. 사용자는 WEB만 보고, WEB이 필요한 요청만 뒤의 WAS에 대신 전달합니다. 이걸 <b>리버스 프록시</b>라고 부릅니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 360" role="img" aria-label="방화벽 두 개로 나뉜 인터넷, DMZ, 내부망. WEB은 DMZ에, WAS 두 대와 DB는 내부망에 있다">
+      <rect x="10" y="40" width="150" height="300" rx="10" class="zn"/>
+      <rect x="180" y="40" width="290" height="300" rx="10" class="zp"/>
+      <rect x="490" y="40" width="500" height="300" rx="10" class="zg"/>
+      <text x="85" y="64" class="c sm">인터넷</text>
+      <text x="325" y="64" class="c sm">DMZ</text>
+      <text x="740" y="64" class="c sm">내부망</text>
+      <rect x="166" y="40" width="8" height="300" class="zb"/>
+      <rect x="476" y="40" width="8" height="300" class="zb"/>
+      <text x="170" y="28" class="c sm">방화벽</text>
+      <text x="480" y="28" class="c sm">방화벽</text>
+
+      <rect x="30" y="170" width="110" height="56" rx="8" class="n"/>
+      <text x="85" y="203" class="c bd">브라우저</text>
+      <rect x="205" y="160" width="160" height="76" rx="8" class="ne"/>
+      <text x="285" y="192" class="c bd w">WEB 서버</text>
+      <text x="285" y="214" class="c w" style="font-size:11.5px">정적 파일 · TLS · 프록시</text>
+      <text x="285" y="268" class="c sm">이미지·CSS·JS는 여기서 바로 응답</text>
+
+      <rect x="560" y="95" width="170" height="64" rx="8" class="n"/>
+      <text x="645" y="123" class="c bd">WAS 1</text>
+      <text x="645" y="143" class="c sm">Tomcat · JEUS</text>
+      <rect x="560" y="235" width="170" height="64" rx="8" class="n"/>
+      <text x="645" y="263" class="c bd">WAS 2</text>
+      <text x="645" y="283" class="c sm">Tomcat · JEUS</text>
+      <path d="M645 159V235" class="ld"/>
+      <text x="655" y="201" class="sm">세션 공유</text>
+      <text x="645" y="326" class="c sm">JSP·서블릿·비즈니스 로직</text>
+
+      <rect x="830" y="165" width="140" height="64" rx="8" class="n"/>
+      <text x="900" y="195" class="c bd">DB</text>
+      <text x="900" y="215" class="c sm">Oracle · MySQL</text>
+      <text x="900" y="152" class="c sm">JDBC 1521 · 3306</text>
+
+      <path d="M140 198H203" class="l"/>
+      <text x="172" y="188" class="c sm lb">HTTPS 443</text>
+      <path d="M365 198H520V127H558" class="lg"/>
+      <path d="M520 198V267H558" class="lg"/>
+      <text x="420" y="188" class="c sm lb">AJP 8009</text>
+      <text x="420" y="216" class="c sm lb">또는 HTTP 8080</text>
+      <path d="M730 127H780V188H828" class="l"/>
+      <path d="M730 267H780V206H828" class="l"/>
+    </svg></div>
+    <figcaption>외부에서 들어올 수 있는 건 WEB까지입니다. WAS와 DB는 내부망에 있고, 방화벽은 “WEB → WAS 특정 포트”, “WAS → DB 특정 포트”만 열어 둡니다. WEB이 털려도 DB까지 한 번에 가지 못하게 하는 구조입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>WEB 서버</b>: Apache httpd, Nginx, WebtoB(티맥스). 정적 파일 응답, TLS(HTTPS) 처리, 수천 개 연결 유지, 뒤 WAS로 전달. 자바를 실행하지 않습니다.</li>
+    <li><b>WAS</b>: Tomcat(오픈소스), JEUS(티맥스), WebLogic(오라클), JBoss/WildFly. 서블릿·JSP·Spring 앱을 JVM 위에서 실행합니다. 결국 <code>java</code> 프로세스 하나입니다.</li>
+    <li><b>리버스 프록시</b>: 사용자는 WAS 주소를 모릅니다. WEB이 요청을 받아 뒤 WAS 중 하나를 골라 대신 보내고, 응답을 받아 돌려줍니다. 여러 대에 나눠 보내면 그게 로드밸런싱입니다.</li>
+    <li><b>왜 나누나</b>
+      <ul class="k">
+        <li>보안: DMZ에는 WEB만 두고, 소스와 DB 접속 정보가 있는 WAS는 내부망에 숨깁니다.</li>
+        <li>성능: 이미지 하나 내주는 일에 비싼 WAS 스레드(4강)를 쓰지 않습니다.</li>
+        <li>확장·격리: 느린 쪽(대개 WAS)만 늘리고, WAS 한 대가 죽어도 WEB이 나머지로 보냅니다. 점검 페이지도 WEB에서 띄웁니다.</li>
+      </ul>
+    </li>
+    <li><b>국내 현장</b>: 공공기관·금융권은 WebtoB + JEUS 조합이 흔하고, 민간·클라우드 환경은 Nginx + Tomcat(또는 Spring Boot 내장 Tomcat)이 많습니다. 원리는 같고 설정 파일과 명령어 이름이 다릅니다.</li>
+  </ul>
+
+  <h4>WEB과 WAS를 잇는 세 가지 방식</h4>
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 250" role="img" aria-label="Apache와 Tomcat은 AJP 8009, Nginx와 Tomcat은 HTTP 8080, WebtoB와 JEUS는 JEUS가 먼저 WebtoB 9900 포트에 접속하는 역방향 구조">
+      <text x="20" y="50" class="bd">Apache + Tomcat</text>
+      <rect x="200" y="20" width="160" height="50" rx="8" class="n"/><text x="280" y="50" class="c">Apache</text>
+      <path d="M360 45H558" class="l"/><text x="460" y="37" class="c sm lb">AJP 8009 (mod_jk)</text>
+      <rect x="560" y="20" width="160" height="50" rx="8" class="n"/><text x="640" y="50" class="c">Tomcat</text>
+      <text x="745" y="41" class="sm">바이너리 프로토콜, 오래된 표준</text>
+      <text x="745" y="61" class="sm">외부 노출 금지 (Ghostcat 취약점)</text>
+
+      <text x="20" y="125" class="bd">Nginx + Tomcat</text>
+      <rect x="200" y="95" width="160" height="50" rx="8" class="n"/><text x="280" y="125" class="c">Nginx</text>
+      <path d="M360 120H558" class="l"/><text x="460" y="112" class="c sm lb">HTTP 8080 (proxy_pass)</text>
+      <rect x="560" y="95" width="160" height="50" rx="8" class="n"/><text x="640" y="125" class="c">Tomcat</text>
+      <text x="745" y="116" class="sm">그냥 HTTP라 curl로 바로 확인</text>
+      <text x="745" y="136" class="sm">요즘 가장 흔한 구성</text>
+
+      <text x="20" y="200" class="bd">WebtoB + JEUS</text>
+      <rect x="200" y="170" width="160" height="50" rx="8" class="ne"/><text x="280" y="200" class="c w bd">WebtoB</text>
+      <path d="M558 185H362" class="lg"/><text x="460" y="177" class="c sm lb">① JEUS가 먼저 접속 (9900)</text>
+      <path d="M362 205H558" class="l"/><text x="460" y="236" class="c sm">② 요청은 이 연결로 전달</text>
+      <rect x="560" y="170" width="160" height="50" rx="8" class="ne"/><text x="640" y="200" class="c w bd">JEUS</text>
+      <text x="745" y="191" class="sm">WAS가 WEB에 붙는 역방향 구조</text>
+      <text x="745" y="211" class="sm hot">WEB 재기동 후 WAS 재접속 확인</text>
+    </svg></div>
+    <figcaption>WebtoB와 JEUS는 연결 방향이 반대입니다. JEUS가 기동하면서 WebtoB의 JSV 포트(기본 9900)로 미리 연결을 맺어 두고, WebtoB는 그 연결로 요청을 내려보냅니다. 그래서 “WebtoB → JEUS 포트”가 아니라 “JEUS → WebtoB 9900”이 방화벽에 열려 있어야 합니다.</figcaption>
+  </figure>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Nginx → Tomcat 두 대 (nginx.conf)</div><pre>upstream was_pool {
+    server 10.0.1.11:8080 max_fails=3 fail_timeout=10s;
+    server 10.0.1.12:8080 max_fails=3 fail_timeout=10s;
+}
+server {
+    listen 80;
+    location /static/ { root /data/web; }        # 정적 파일은 WEB이 직접
+    location / {
+        proxy_pass http://was_pool;               # 나머지는 WAS로
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</pre></div>
+  <div class="code"><div class="cap">Apache + mod_jk (workers.properties)</div><pre>worker.list=lb
+worker.was1.type=ajp13
+worker.was1.host=10.0.1.11
+worker.was1.port=8009
+worker.was2.type=ajp13
+worker.was2.host=10.0.1.12
+worker.was2.port=8009
+worker.lb.type=lb
+worker.lb.balance_workers=was1,was2
+# httpd.conf 쪽:  JkMount /*.do lb    JkMount /*.jsp lb</pre></div>
+  <div class="code"><div class="cap">WebtoB (http.m, 형식 예시)</div><pre>*NODE
+webtob1     WEBTOBDIR = "/app/webtob",
+            PORT = "80",
+            JSVPORT = 9900              # JEUS가 붙어 오는 포트
+*SVRGROUP
+jsvg        SVRTYPE = JSV
+*SERVER
+MyGroup     SVGNAME = jsvg, MinProc = 10, MaxProc = 20
+*URI
+uri_app     Uri = "/", SvrType = JSV, SvrName = MyGroup
+# 수정 후: wscfl -i http.m  (컴파일)  →  wsdown / wsboot
+# JEUS 웹 커넥션의 registration-id 가 *SERVER 이름(MyGroup)과 같아야 붙는다</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>WAS가 찍는 사용자 IP가 전부 WEB 서버 IP라면 <code>X-Forwarded-For</code> 헤더가 전달되지 않는 겁니다. WEB에서 헤더를 넣고, Tomcat은 <code>RemoteIpValve</code>를 켜야 앱과 로그에 실제 IP가 찍힙니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>이미지는 뜨는데 화면(.do, .jsp)만 에러</td><td>WAS 다운, WEB↔WAS 연결 끊김</td><td><code>ps -ef | grep java</code>, <code>ss -lntp</code>로 WAS 포트 LISTEN 확인, WEB error 로그</td></tr>
+    <tr><td>WebtoB 재기동 뒤 JEUS 쪽 요청만 실패</td><td>JEUS가 WebtoB에 다시 붙지 못함</td><td><code>wsadmin</code>의 <code>si</code>로 서버 연결 수 확인, JEUS 서버 로그, 9900 포트 방화벽</td></tr>
+    <tr><td>CSS·이미지가 깨짐</td><td>정적 경로(root/alias) 오류, 파일 권한</td><td>WEB access 로그의 404, 파일 소유자·권한</td></tr>
+    <tr><td>앱 로그의 사용자 IP가 전부 같음</td><td>X-Forwarded-For 미전달</td><td>프록시 헤더 설정, RemoteIpValve</td></tr>
+    <tr><td>외부에서 WAS 8080이 직접 열림</td><td>방화벽·바인딩 실수</td><td>WAS를 내부 IP에만 바인딩, 방화벽 규칙 점검</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 2강 ============ -->
+<article id="l2" data-num="2" data-part="1부 · 기본 구조" data-short="HTTP와 포트" data-desc="상태 코드가 어디서 만들어지는지, 꼭 외울 포트">
+  <p class="part">1부 · 기본 구조</p>
+  <h2><span class="num">2</span>HTTP 상태 코드와 포트</h2>
+  <p class="lede">운영자가 HTTP에서 꼭 가져갈 질문은 하나입니다. <b>“이 에러 코드는 누가 만들었나?”</b> 502·503·504는 대부분 WAS가 아니라 앞단의 WEB이나 LB가 만듭니다. 이걸 알면 로그를 어디부터 볼지 정해집니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="WEB은 404, 502, 503, 504를, WAS는 200, 404, 500을 만든다">
+      <rect x="20" y="40" width="120" height="60" rx="8" class="n"/><text x="80" y="76" class="c bd">브라우저</text>
+      <rect x="250" y="40" width="190" height="60" rx="8" class="ne"/><text x="345" y="76" class="c bd w">WEB / LB</text>
+      <rect x="560" y="40" width="190" height="60" rx="8" class="n"/><text x="655" y="76" class="c bd">WAS</text>
+      <rect x="850" y="40" width="130" height="60" rx="8" class="n"/><text x="915" y="76" class="c bd">DB</text>
+      <path d="M140 70H248" class="l"/><text x="194" y="60" class="c sm lb">80 / 443</text>
+      <path d="M440 70H558" class="l"/><text x="499" y="60" class="c sm lb">8080 / 8009</text>
+      <path d="M750 70H848" class="l"/><text x="799" y="60" class="c sm lb">1521 / 3306</text>
+
+      <text x="250" y="140" class="sm">WEB이 직접 만드는 코드</text>
+      <rect x="250" y="154" width="44" height="22" rx="4" class="hb"/><text x="272" y="170" class="bn">502</text><text x="304" y="170">WAS가 죽음 · 연결 거부</text>
+      <rect x="250" y="186" width="44" height="22" rx="4" class="hb"/><text x="272" y="202" class="bn">503</text><text x="304" y="202">보낼 WAS가 없음 · 점검</text>
+      <rect x="250" y="218" width="44" height="22" rx="4" class="hb"/><text x="272" y="234" class="bn">504</text><text x="304" y="234">WAS 응답 시간 초과</text>
+      <rect x="250" y="250" width="44" height="22" rx="4" class="kb"/><text x="272" y="266" class="kt">404</text><text x="304" y="266">정적 파일 없음</text>
+
+      <text x="560" y="140" class="sm">WAS가 만드는 코드</text>
+      <rect x="560" y="154" width="44" height="22" rx="4" class="eb"/><text x="582" y="170" class="bn">200</text><text x="614" y="170">정상 처리</text>
+      <rect x="560" y="186" width="44" height="22" rx="4" class="kb"/><text x="582" y="202" class="kt">404</text><text x="614" y="202">URL 매핑 없음</text>
+      <rect x="560" y="218" width="44" height="22" rx="4" class="hb"/><text x="582" y="234" class="bn">500</text><text x="614" y="234">앱 예외 · DB 에러</text>
+
+      <text x="915" y="140" class="c sm">DB가 느려지면</text>
+      <text x="915" y="160" class="c sm">WAS가 기다리고</text>
+      <text x="915" y="180" class="c sm hot">WEB이 504</text>
+    </svg></div>
+    <figcaption>같은 “서버 에러”라도 만든 곳이 다릅니다. 500이면 WAS 앱 로그를, 502·504면 WEB error 로그와 WAS 상태를 먼저 봅니다. DB 지연은 보통 WAS의 500이 아니라 WEB의 504로 드러납니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>요청 구조</b>: 메서드(GET/POST) + URL + 헤더(Host, Cookie, User-Agent…) + 본문. 응답은 상태 코드 + 헤더 + 본문.</li>
+    <li><b>상태 코드 다섯 묶음</b>: 2xx 성공, 3xx 이동(301 영구, 302 임시, 304 캐시 사용), 4xx 요청 쪽 문제(400, 401 인증 필요, 403 권한 없음, 404, 413 너무 큼), 5xx 서버 쪽 문제.</li>
+    <li><b>502 / 503 / 504 구분</b>
+      <ul class="k">
+        <li>502 Bad Gateway: 프록시가 WAS에 붙었는데 거부당했거나 이상한 응답을 받음. “WAS가 없다”에 가깝습니다.</li>
+        <li>503 Service Unavailable: 보낼 수 있는 WAS가 하나도 없음(전부 헬스체크 실패), 점검 모드, 과부하로 거절.</li>
+        <li>504 Gateway Timeout: WAS가 살아는 있는데 정해진 시간 안에 답이 없음. 느린 쿼리, 락, 외부 API 대기.</li>
+      </ul>
+    </li>
+    <li><b>Keep-Alive</b>: 연결 하나로 요청 여러 개를 보냅니다. WEB의 연결 수와 WAS 스레드 수(4강)에 직접 영향이 있습니다.</li>
+    <li><b>Nginx 전용 499</b>: 응답 전에 사용자가 먼저 끊음. 499가 늘면 “사용자가 기다리다 포기할 만큼 느리다”는 신호입니다.</li>
+  </ul>
+
+  <h4>외워 둘 포트</h4>
+  <div class="tw"><table><thead><tr><th>포트</th><th>용도</th><th>메모</th></tr></thead><tbody>
+    <tr><td class="mono">80 / 443</td><td>HTTP / HTTPS</td><td>WEB·LB가 받는 곳</td></tr>
+    <tr><td class="mono">8080 / 8443</td><td>Tomcat HTTP / HTTPS</td><td>WEB 뒤에서만 열기</td></tr>
+    <tr><td class="mono">8009</td><td>AJP</td><td>Tomcat 9.0.31부터 기본 비활성, 쓸 땐 secret 설정</td></tr>
+    <tr><td class="mono">8005</td><td>Tomcat 종료 포트</td><td>localhost에서 “SHUTDOWN” 문자열만 보내면 꺼짐. 안 쓰면 -1</td></tr>
+    <tr><td class="mono">9736</td><td>JEUS 기본 base 포트</td><td>관리·내부 통신</td></tr>
+    <tr><td class="mono">9900</td><td>WebtoB JSV 포트</td><td>JEUS가 접속해 오는 곳</td></tr>
+    <tr><td class="mono">7001</td><td>WebLogic 관리 서버</td><td></td></tr>
+    <tr><td class="mono">1521 / 3306 / 5432</td><td>Oracle / MySQL / PostgreSQL</td><td>WAS → DB 방화벽</td></tr>
+  </tbody></table></div>
+
+  <h3>확인 명령</h3>
+  <div class="code nocap"><pre>curl -v http://localhost:8080/health                       # 요청·응답 헤더와 상태 코드 전부
+curl -o /dev/null -s -w '%{http_code} %{time_total}s\n' https://www.example.com/
+ss -lntp | grep -E ':(80|443|8080|8009|9900) '            # 누가 어떤 포트를 LISTEN 중인가 (root)
+nc -zv 10.0.1.11 8080                                      # WEB 서버에서 WAS 포트가 열렸나 (방화벽)</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>Nginx의 <code>proxy_read_timeout</code> 기본값은 60초입니다. 오래 걸리는 배치성 화면 때문에 이 값을 늘리기 전에, 그 시간 동안 WAS 스레드 하나가 묶인다는 것(4강)을 먼저 생각하세요. 파일 업로드가 413으로 막히면 <code>client_max_body_size</code>(기본 1MB)입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>502 급증</td><td>WAS 프로세스 종료, 포트 미기동, 기동 중</td><td>Nginx error 로그 <code>connect() failed (111: Connection refused)</code>, WAS 프로세스와 포트</td></tr>
+    <tr><td>503 전면</td><td>모든 WAS 헬스체크 실패, 점검 설정이 남아 있음</td><td>LB·upstream 상태, mod_jk status 화면, 점검 페이지 설정</td></tr>
+    <tr><td>504 간헐</td><td>느린 쿼리, 락, 외부 API 지연</td><td>error 로그 <code>upstream timed out</code>, WAS 스레드 덤프(8강), DB 느린 쿼리</td></tr>
+    <tr><td>배포 후 404</td><td>context path 변경, 배포 경로 오류</td><td>access 로그의 URL, WAS 배포 디렉터리</td></tr>
+    <tr><td>업로드만 413</td><td>WEB 요청 크기 제한</td><td><code>client_max_body_size</code>, <code>LimitRequestBody</code></td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 3강 ============ -->
+<article id="l3" data-num="3" data-part="2부 · WAS 안쪽" data-short="JVM과 메모리" data-desc="힙 구조, GC, -Xmx, OOM 종류별 의미">
+  <p class="part">2부 · WAS 안쪽</p>
+  <h2><span class="num">3</span>JVM과 메모리</h2>
+  <p class="lede">WAS는 JVM 위에서 돌고, WAS 장애의 상당수는 메모리에서 시작합니다. 힙이 어떻게 나뉘고 GC가 언제 멈추는지, OOM 메시지가 어느 칸이 찼다는 뜻인지만 알아도 절반은 읽힙니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="JVM 프로세스 메모리: 힙(Young의 Eden과 Survivor, Old)과 힙 밖(Metaspace, 스레드 스택, 다이렉트 버퍼)">
+      <rect x="10" y="20" width="980" height="290" rx="12" class="zn"/>
+      <text x="26" y="46" class="bd">JVM 프로세스 메모리 = OS가 보는 사용량(RSS)</text>
+      <rect x="30" y="64" width="620" height="180" rx="10" class="n"/>
+      <text x="46" y="88" class="bd">Heap  (-Xms / -Xmx)</text>
+      <rect x="46" y="102" width="232" height="104" rx="8" class="zg"/>
+      <text x="58" y="122" class="bd">Young</text>
+      <rect x="56" y="134" width="120" height="60" rx="6" class="ne"/><text x="116" y="169" class="c w bd">Eden</text>
+      <rect x="183" y="134" width="40" height="60" rx="6" class="n"/><text x="203" y="169" class="c">S0</text>
+      <rect x="229" y="134" width="40" height="60" rx="6" class="n"/><text x="249" y="169" class="c">S1</text>
+      <rect x="298" y="102" width="338" height="104" rx="8" class="zp"/>
+      <text x="310" y="122" class="bd">Old</text>
+      <text x="467" y="164" class="c sm">오래 살아남은 객체</text>
+      <text x="467" y="182" class="c sm">세션, 캐시, 커넥션 객체</text>
+      <path d="M270 164H296" class="lg"/>
+      <text x="283" y="226" class="c sm emt">승격</text>
+      <text x="150" y="226" class="c sm">Minor GC: Young만, 짧음</text>
+      <text x="470" y="226" class="c sm hot">Full GC: 전체, 멈춤(STW) 길다</text>
+
+      <rect x="670" y="64" width="300" height="52" rx="8" class="n"/>
+      <text x="686" y="86" class="bd">Metaspace</text><text x="686" y="105" class="sm">클래스 정보, -XX:MaxMetaspaceSize</text>
+      <rect x="670" y="128" width="300" height="52" rx="8" class="n"/>
+      <text x="686" y="150" class="bd">스레드 스택 × 스레드 수</text><text x="686" y="169" class="sm">스레드당 약 1MB (-Xss)</text>
+      <rect x="670" y="192" width="300" height="52" rx="8" class="n"/>
+      <text x="686" y="214" class="bd">다이렉트 버퍼 · 코드 캐시</text><text x="686" y="233" class="sm">NIO, JIT 컴파일 결과</text>
+
+      <text x="30" y="282" class="sm">OOM 메시지가 찬 칸을 알려준다</text>
+      <text x="250" y="282" class="hot mo">Java heap space</text>
+      <text x="440" y="282" class="hot mo">Metaspace</text>
+      <text x="580" y="282" class="hot mo">unable to create native thread</text>
+    </svg></div>
+    <figcaption>-Xmx는 힙의 상한일 뿐 프로세스 전체 크기가 아닙니다. 힙 4GB인 WAS가 OS에서는 5~6GB로 보이는 게 정상입니다. 서버 메모리를 나눌 때 힙 밖 몫과 OS 몫을 꼭 남기세요.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>세대 구분</b>: 대부분의 객체는 금방 버려집니다. 그래서 새 객체는 Eden에 만들고, Young은 자주·빨리 청소(Minor GC)합니다. 몇 번 살아남은 객체만 Old로 승격합니다.</li>
+    <li><b>Stop-The-World</b>: GC 중 일부 구간은 앱 스레드가 전부 멈춥니다. Full GC가 몇 초 걸리면 그동안 모든 요청이 멈추고, 앞단에서는 504로 보입니다.</li>
+    <li><b>GC 종류</b>: Java 8 기본은 Parallel GC, Java 9부터 기본은 G1(목표 정지시간 기반). 힙이 아주 크고 멈춤에 민감하면 ZGC(Java 21부터 세대형)도 씁니다.</li>
+    <li><b>-Xms = -Xmx</b>: 운영에서는 같게 둡니다. 힙을 늘였다 줄였다 하는 비용을 없애고, 기동 시점에 메모리를 다 잡을 수 있는지 바로 드러납니다.</li>
+    <li><b>용량 나누기 예</b>: 16GB 서버에 WAS 2개면 각 <code>-Xmx4g</code>, 힙 밖 1~2GB씩, 나머지는 OS·파일 캐시. 컨테이너에서는 고정값 대신 <code>-XX:MaxRAMPercentage=75</code>(10강).</li>
+    <li><b>OOM 종류</b>: <code>Java heap space</code>(힙 부족·누수), <code>GC overhead limit exceeded</code>(GC만 하다 끝남, 사실상 힙 고갈), <code>Metaspace</code>(재배포 반복 등 클래스 누수), <code>unable to create native thread</code>(스레드 과다, OS 제한).</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Tomcat (bin/setenv.sh), Java 11 이상</div><pre>export CATALINA_OPTS="-Xms4g -Xmx4g \
+  -XX:+UseG1GC -XX:MaxGCPauseMillis=200 \
+  -XX:MaxMetaspaceSize=512m \
+  -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/dump \
+  -Xlog:gc*:file=/logs/gc/gc.log:time,uptime:filecount=10,filesize=20m"
+# Java 8 GC 로그는 형식이 다름:
+#   -verbose:gc -XX:+PrintGCDetails -XX:+PrintGCDateStamps -Xloggc:/logs/gc/gc.log
+# JEUS는 domain.xml 서버별 jvm-option 에 같은 옵션을 넣는다 (WebAdmin에서 수정 가능)</pre></div>
+  <div class="code"><div class="cap">살아 있는 JVM 들여다보기</div><pre>jcmd $PID VM.flags              # 실제 적용된 옵션 (설정 파일과 다를 수 있음)
+jcmd $PID GC.heap_info          # 영역별 사용량
+jstat -gcutil $PID 1000         # 1초마다 E(Eden) O(Old) M(Meta) %, YGC/FGC 횟수
+#  O가 GC 뒤에도 계속 높게 남고 FGC가 빠르게 늘면 → 누수 또는 힙 부족</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>WAS가 로그 한 줄 없이 사라졌다면 JVM이 아니라 <b>리눅스 OOM Killer</b>일 수 있습니다. 힙 + 힙 밖 합계가 물리 메모리를 넘으면 커널이 프로세스를 죽입니다. <code>dmesg -T | grep -i kill</code>로 확인하세요. 그리고 <code>HeapDumpOnOutOfMemoryError</code>는 평소에 켜 두세요. OOM은 재현이 어려워서, 그 순간의 덤프가 거의 유일한 증거입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>OOM: Java heap space</td><td>누수(세션·캐시 누적), 대량 조회 한 번</td><td>자동 힙 덤프 분석(8강), Old 사용률 추이</td></tr>
+    <tr><td>주기적으로 몇 초씩 전부 멈춤</td><td>Full GC</td><td>GC 로그의 pause 시간, <code>jstat</code>의 FGC 증가</td></tr>
+    <tr><td>OOM: Metaspace</td><td>재기동 없이 핫 재배포 반복</td><td>재배포 이력, 정기 재기동 여부</td></tr>
+    <tr><td>OOM: unable to create native thread</td><td>스레드 폭증, <code>ulimit -u</code> 부족</td><td><code>ls /proc/$PID/task | wc -l</code>, ulimit</td></tr>
+    <tr><td>프로세스가 흔적 없이 종료</td><td>OS OOM Killer</td><td><code>dmesg -T</code>, 서버 메모리 배분</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 4강 ============ -->
+<article id="l4" data-num="4" data-part="2부 · WAS 안쪽" data-short="스레드와 커넥션 풀" data-desc="동시 처리 한도가 정해지는 곳, 풀 고갈이 장애가 되는 과정">
+  <p class="part">2부 · WAS 안쪽</p>
+  <h2><span class="num">4</span>스레드 풀과 커넥션 풀</h2>
+  <p class="lede">요청 하나는 WAS 스레드 하나를 붙잡고, DB를 쓰는 동안은 커넥션 하나도 붙잡습니다. 그래서 WAS가 동시에 처리할 수 있는 양은 <b>스레드 수</b>와 <b>커넥션 수</b> 중 작은 쪽에서 정해집니다. “CPU는 한가한데 응답이 없다”는 장애의 대부분이 여기서 납니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 310" role="img" aria-label="요청이 대기 큐, 스레드 풀, 커넥션 풀을 거쳐 DB로 간다. 큐가 차면 연결 거부, 커넥션 풀이 고갈되면 스레드가 대기한다">
+      <circle cx="50" cy="128" r="7" class="ne"/><circle cx="50" cy="150" r="7" class="ne"/><circle cx="50" cy="172" r="7" class="ne"/><circle cx="50" cy="194" r="7" class="ne"/>
+      <text x="50" y="104" class="c sm">요청</text>
+      <path d="M66 160H148" class="l"/>
+
+      <text x="235" y="104" class="c sm">대기 큐  acceptCount=100</text>
+      <rect x="150" y="120" width="170" height="80" rx="8" class="n"/>
+      <rect x="162" y="148" width="22" height="24" rx="3" class="zp"/><rect x="190" y="148" width="22" height="24" rx="3" class="zp"/><rect x="218" y="148" width="22" height="24" rx="3" class="zp"/>
+      <text x="290" y="166" class="c sm">…</text>
+      <path d="M235 200V232" class="lh"/>
+      <text x="235" y="254" class="c sm hot">큐까지 가득 → 연결 거부</text>
+      <path d="M320 160H378" class="l"/>
+
+      <text x="490" y="48" class="c bd">스레드 풀  maxThreads=200</text>
+      <rect x="380" y="60" width="220" height="200" rx="10" class="n"/>
+      <rect x="396" y="78"  width="188" height="14" rx="3" class="ne"/>
+      <rect x="396" y="100" width="188" height="14" rx="3" class="ne"/>
+      <rect x="396" y="122" width="188" height="14" rx="3" class="ne"/>
+      <rect x="396" y="144" width="188" height="14" rx="3" class="ne"/>
+      <rect x="396" y="166" width="188" height="14" rx="3" class="ne"/>
+      <rect x="396" y="188" width="188" height="14" rx="3" class="ne"/>
+      <rect x="396" y="210" width="188" height="14" rx="3" class="zn"/>
+      <text x="490" y="248" class="c sm">초록 = 요청 처리 중</text>
+      <path d="M600 160H658" class="l"/>
+
+      <text x="735" y="48" class="c bd">커넥션 풀  max=30</text>
+      <rect x="660" y="60" width="150" height="200" rx="10" class="n"/>
+      <rect x="676" y="78"  width="118" height="14" rx="3" class="ne"/>
+      <rect x="676" y="100" width="118" height="14" rx="3" class="ne"/>
+      <rect x="676" y="122" width="118" height="14" rx="3" class="ne"/>
+      <rect x="676" y="144" width="118" height="14" rx="3" class="ne"/>
+      <rect x="676" y="166" width="118" height="14" rx="3" class="zn"/>
+      <rect x="676" y="188" width="118" height="14" rx="3" class="zn"/>
+      <text x="735" y="248" class="c sm">미리 맺어 둔 DB 연결</text>
+      <path d="M810 160H858" class="l"/>
+      <text x="735" y="290" class="c sm hot">풀이 바닥나면 스레드가 여기서 줄줄이 대기</text>
+
+      <rect x="860" y="120" width="120" height="80" rx="8" class="n"/>
+      <text x="920" y="156" class="c bd">DB</text>
+      <text x="920" y="176" class="c sm">max sessions</text>
+    </svg></div>
+    <figcaption>스레드 200개가 커넥션 30개를 나눠 씁니다. 느린 쿼리 하나가 커넥션을 오래 잡으면 다른 스레드들이 커넥션을 기다리며 쌓이고, 스레드가 다 차면 큐가 차고, 큐가 차면 연결이 거부됩니다. 장애는 오른쪽에서 시작해 왼쪽으로 번집니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>스레드 풀</b>: 미리 만든 일꾼들. Tomcat은 <code>maxThreads</code>(기본 200), <code>minSpareThreads</code>(기본 10), <code>acceptCount</code>(기본 100, 일꾼이 다 바쁠 때 줄 세우는 수), <code>maxConnections</code>(NIO 기본 8192). JEUS는 리스너별 스레드 풀 min/max, WebtoB는 <code>*SERVER</code>의 MinProc/MaxProc가 JEUS 쪽 처리 슬롯 수입니다.</li>
+    <li><b>커넥션 풀</b>: DB 연결은 맺는 데 비쌉니다(TCP + 인증). 미리 맺어 두고 빌려 쓰고 돌려줍니다. 대표 구현은 HikariCP(Spring Boot 기본, <code>maximumPoolSize</code> 기본 10), Tomcat JDBC, DBCP, JEUS 데이터소스.</li>
+    <li><b>필요한 스레드 수 어림</b>: 동시 처리 수 ≈ 초당 요청 × 평균 응답시간. 초당 100건 × 0.3초면 평균 30개가 동시에 바쁩니다. 피크와 지연 상황을 생각해 2~3배 여유를 둡니다.</li>
+    <li><b>DB 쪽 한도</b>: WAS 대수 × 풀 최대치 ≤ DB 최대 세션. WAS 4대 × 50 = 200인데 DB가 150까지만 받으면 피크에 연결 에러가 납니다.</li>
+    <li><b>누수</b>: 코드가 커넥션을 반납하지 않으면 풀이 서서히 줄다가 바닥납니다. 재기동하면 잠깐 괜찮아지는 장애가 대표적인 누수 증상입니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Tomcat (conf/server.xml)</div><pre>&lt;Connector port="8080" protocol="HTTP/1.1"
+           maxThreads="300" minSpareThreads="25"
+           acceptCount="100" connectionTimeout="20000" /&gt;</pre></div>
+  <div class="code"><div class="cap">Spring Boot + HikariCP (application.yml)</div><pre>spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 30              # 운영은 고정 크기 권장
+      connection-timeout: 3000      # 3초 안에 못 빌리면 예외 (기본 30초)
+      max-lifetime: 1740000         # 방화벽·DB의 idle 끊김 시간보다 짧게
+      leak-detection-threshold: 20000   # 20초 넘게 안 돌려주면 로그로 경고</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“아침 첫 요청만 에러가 나요”의 범인은 대개 <b>방화벽</b>입니다. WAS와 DB 사이 방화벽이 밤새 idle 세션을 조용히 끊고, 풀은 끊긴 줄 모르는 연결을 빌려 줍니다. 풀의 <code>max-lifetime</code>을 방화벽 세션 타임아웃보다 짧게 두거나, 빌릴 때 검증(validation)을 켜세요.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>응답이 점점 느려지다 멈춤, CPU는 낮음</td><td>커넥션 풀 고갈(느린 쿼리, 누수)</td><td>스레드 덤프에 <code>getConnection</code> 대기 다수(8강), 풀 active 수, DB 세션·락</td></tr>
+    <tr><td>아침 첫 요청만 Connection reset</td><td>방화벽·DB가 idle 연결 끊음</td><td>풀 검증 설정, max-lifetime</td></tr>
+    <tr><td>피크 때 연결 거부·타임아웃</td><td>maxThreads + acceptCount 초과</td><td>busy 스레드 수(JMX, APM 13강), access 로그 응답시간</td></tr>
+    <tr><td>DB가 연결 거부 (ORA-12519, Too many connections)</td><td>WAS 수 × 풀 > DB 한도</td><td>DB 현재 세션 수, WAS별 풀 설정 합계</td></tr>
+    <tr><td>재기동하면 잠깐 괜찮다가 다시 느려짐</td><td>커넥션 누수</td><td>leak-detection 로그, 반납 안 하는 코드 위치</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 5강 ============ -->
+<article id="l5" data-num="5" data-part="2부 · WAS 안쪽" data-short="세션과 클러스터링" data-desc="WAS가 여러 대일 때 로그인을 지키는 세 가지 방법">
+  <p class="part">2부 · WAS 안쪽</p>
+  <h2><span class="num">5</span>세션과 클러스터링</h2>
+  <p class="lede">HTTP는 요청끼리 서로를 모릅니다. 로그인 상태는 WAS 메모리의 <b>세션</b>에 두고, 브라우저는 쿠키 <code>JSESSIONID</code>로 자기 세션을 가리킵니다. WAS가 두 대가 되는 순간 “다음 요청이 다른 WAS로 가면?”이라는 문제가 생기고, 답은 세 가지입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 310" role="img" aria-label="Sticky 세션, 세션 복제, 외부 세션 저장소 세 가지 방식 비교">
+      <g>
+        <rect x="10" y="20" width="310" height="280" rx="10" class="zn"/>
+        <text x="26" y="46" class="bd">① Sticky 세션</text>
+        <rect x="115" y="62" width="100" height="36" rx="7" class="n"/><text x="165" y="85" class="c">LB</text>
+        <rect x="40" y="130" width="110" height="46" rx="7" class="n"/><text x="85" y="158" class="c">WAS1</text><circle cx="135" cy="153" r="7" class="ne"/>
+        <rect x="180" y="130" width="110" height="46" rx="7" class="n"/><text x="235" y="158" class="c">WAS2</text>
+        <path d="M150 98L105 128" class="lg"/>
+        <path d="M180 98L225 128" class="ld"/>
+        <text x="165" y="214" class="c sm">쿠키 끝의 .was1을 보고</text>
+        <text x="165" y="234" class="c sm">항상 같은 WAS로 보낸다</text>
+        <text x="165" y="268" class="c sm hot">WAS1이 죽으면 로그인 풀림</text>
+      </g>
+      <g>
+        <rect x="345" y="20" width="310" height="280" rx="10" class="zn"/>
+        <text x="361" y="46" class="bd">② 세션 복제</text>
+        <rect x="450" y="62" width="100" height="36" rx="7" class="n"/><text x="500" y="85" class="c">LB</text>
+        <rect x="375" y="130" width="110" height="46" rx="7" class="n"/><text x="420" y="158" class="c">WAS1</text><circle cx="470" cy="153" r="7" class="ne"/>
+        <rect x="515" y="130" width="110" height="46" rx="7" class="n"/><text x="560" y="158" class="c">WAS2</text><circle cx="610" cy="153" r="7" class="ne"/>
+        <path d="M485 98L440 128" class="l"/>
+        <path d="M515 98L560 128" class="l"/>
+        <path d="M487 153H513" class="lg b2"/>
+        <text x="500" y="124" class="c sm emt">복제</text>
+        <text x="500" y="214" class="c sm">모든 WAS가 세션을 나눠 가짐</text>
+        <text x="500" y="234" class="c sm">Tomcat 클러스터, JEUS 세션 클러스터</text>
+        <text x="500" y="268" class="c sm hot">대수·세션 크기 늘면 복제 부하</text>
+      </g>
+      <g>
+        <rect x="680" y="20" width="310" height="280" rx="10" class="zn"/>
+        <text x="696" y="46" class="bd">③ 외부 세션 저장소</text>
+        <rect x="785" y="62" width="100" height="36" rx="7" class="n"/><text x="835" y="85" class="c">LB</text>
+        <rect x="710" y="122" width="110" height="46" rx="7" class="n"/><text x="765" y="150" class="c">WAS1</text>
+        <rect x="850" y="122" width="110" height="46" rx="7" class="n"/><text x="905" y="150" class="c">WAS2</text>
+        <path d="M820 98L775 120" class="l"/>
+        <path d="M850 98L895 120" class="l"/>
+        <rect x="770" y="198" width="130" height="38" rx="7" class="zp"/><text x="835" y="222" class="c">Redis · 세션 서버</text>
+        <path d="M765 168L800 196" class="lg"/>
+        <path d="M905 168L870 196" class="lg"/>
+        <text x="835" y="262" class="c sm">WAS는 상태 없음, 어디로 가도 OK</text>
+        <text x="835" y="284" class="c sm hot">저장소가 단일 장애점</text>
+      </g>
+    </svg></div>
+    <figcaption>현장에서는 ①과 ②를 같이 쓰는 경우가 많습니다. 평소엔 sticky로 같은 WAS에 보내고, 그 WAS가 죽었을 때만 복제본으로 살립니다. 컨테이너·쿠버네티스(10~11강)로 가면 ③이 기본이 됩니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>Sticky 세션</b>: Tomcat의 <code>jvmRoute="was1"</code>을 켜면 세션 ID가 <code>ABC123.was1</code>처럼 끝에 서버 이름을 붙입니다. mod_jk는 이 꼬리와 같은 이름의 worker로 보냅니다. 그래서 <b>jvmRoute와 worker 이름이 정확히 같아야</b> 합니다. Nginx 오픈소스는 <code>ip_hash</code>나 쿠키 해시로 비슷하게 합니다.</li>
+    <li><b>세션 복제</b>: Tomcat <code>DeltaManager</code>는 모든 노드에 복제(2~4대에 적합), <code>BackupManager</code>는 한 노드에만 백업. 기본 멤버 탐색은 멀티캐스트라 네트워크에서 막혀 있으면 클러스터가 안 묶입니다. 세션에 넣는 객체는 직렬화(Serializable) 가능해야 합니다.</li>
+    <li><b>외부 저장소</b>: Spring Session + Redis처럼 세션을 WAS 밖에 둡니다. WAS를 마음대로 늘리고 죽일 수 있어 무중단 배포(9강)와 쿠버네티스에 잘 맞습니다. 대신 저장소 이중화가 필요합니다.</li>
+    <li><b>세션 = 힙</b>: 세션은 WAS 힙(3강)에 있습니다. 동시 사용자 × 세션 크기 × 타임아웃 시간이 힙 사용량입니다. 세션에 조회 결과 목록을 통째로 넣는 코드는 OOM의 단골 원인입니다.</li>
+    <li><b>타임아웃</b>: <code>web.xml</code>의 <code>session-timeout</code>(분). 너무 길면 힙이 차고, 너무 짧으면 작성 중 로그아웃 민원이 옵니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Tomcat server.xml — 서버마다 다른 값</div><pre>&lt;Engine name="Catalina" defaultHost="localhost" jvmRoute="was1"&gt;</pre></div>
+  <div class="code"><div class="cap">mod_jk workers.properties — worker 이름 = jvmRoute</div><pre>worker.lb.type=lb
+worker.lb.balance_workers=was1,was2
+worker.lb.sticky_session=true</pre></div>
+  <div class="code"><div class="cap">Nginx 오픈소스 — 같은 IP는 같은 WAS로</div><pre>upstream was_pool {
+    ip_hash;
+    server 10.0.1.11:8080;
+    server 10.0.1.12:8080;
+}</pre></div>
+  <div class="code"><div class="cap">web.xml</div><pre>&lt;session-config&gt;
+    &lt;session-timeout&gt;30&lt;/session-timeout&gt;   &lt;!-- 분 --&gt;
+&lt;/session-config&gt;</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p><code>ip_hash</code>는 회사·통신사 NAT 뒤의 사용자들이 같은 IP로 보여서 한 WAS로 몰릴 수 있습니다. “두 대인데 한 대만 바쁘다”면 의심해 보세요. 간헐적 로그아웃 민원은 브라우저 개발자 도구에서 JSESSIONID 꼬리(.was1)와 실제로 응답한 WAS를 맞춰 보면 대부분 풀립니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>간헐적 로그아웃</td><td>sticky 깨짐(jvmRoute 불일치), 타임아웃</td><td>쿠키 꼬리와 처리한 WAS(access 로그), worker 이름</td></tr>
+    <tr><td>WAS 한 대 재기동 때 사용자 전원 로그아웃</td><td>sticky만 쓰고 복제·외부 저장소 없음</td><td>세션 설계 검토, 재기동 시간대</td></tr>
+    <tr><td>클러스터 멤버가 서로 못 찾음</td><td>멀티캐스트 차단, 방화벽</td><td>catalina.out의 멤버 추가 로그, 네트워크팀</td></tr>
+    <tr><td>힙 사용량이 하루 종일 증가</td><td>세션에 큰 객체, 긴 타임아웃</td><td>힙 덤프에서 세션 맵 크기(8강)</td></tr>
+    <tr><td>NotSerializableException</td><td>세션 객체 직렬화 불가</td><td>개발팀에 해당 클래스 수정 요청</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 6강 ============ -->
+<article id="l6" data-num="6" data-part="3부 · 운영" data-short="로그" data-desc="어떤 로그가 어디서 생기고, 장애 때 무엇부터 보나">
+  <p class="part">3부 · 운영</p>
+  <h2><span class="num">6</span>로그 읽기</h2>
+  <p class="lede">로그는 위치마다 다른 것을 말합니다. WEB 로그는 “사용자가 무엇을 겪었나”, WAS 로그는 “안에서 무슨 일이 있었나”입니다. 두 로그의 <b>응답시간 차이</b>를 비교할 줄 알면 느린 곳이 WEB 앞인지 WAS 안인지 바로 갈립니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="WEB은 access.log와 error.log를, WAS는 access 로그, catalina.out, 앱 로그를 남긴다. WEB이 본 전체 시간 안에 WAS 처리 시간이 들어 있다">
+      <rect x="20" y="30" width="120" height="50" rx="8" class="n"/><text x="80" y="61" class="c bd">브라우저</text>
+      <rect x="240" y="30" width="160" height="50" rx="8" class="ne"/><text x="320" y="61" class="c bd w">WEB</text>
+      <rect x="520" y="30" width="180" height="50" rx="8" class="n"/><text x="610" y="61" class="c bd">WAS</text>
+      <rect x="840" y="30" width="140" height="50" rx="8" class="n"/><text x="910" y="61" class="c bd">DB</text>
+      <path d="M140 55H238" class="l"/><path d="M400 55H518" class="l"/><path d="M700 55H838" class="l"/>
+
+      <path d="M320 80V112" class="ld"/>
+      <rect x="250" y="114" width="140" height="32" rx="5" class="zp"/><text x="320" y="135" class="c mo">access.log</text>
+      <rect x="250" y="154" width="140" height="32" rx="5" class="zp"/><text x="320" y="175" class="c mo">error.log</text>
+      <text x="320" y="208" class="c sm">502·504의 이유는 여기</text>
+
+      <path d="M610 80V112" class="ld"/>
+      <rect x="520" y="114" width="180" height="32" rx="5" class="zg"/><text x="610" y="135" class="c mo">localhost_access_log</text>
+      <rect x="520" y="154" width="180" height="32" rx="5" class="zg"/><text x="610" y="175" class="c mo">catalina.out</text>
+      <rect x="520" y="194" width="180" height="32" rx="5" class="zg"/><text x="610" y="215" class="c mo">app.log · gc.log</text>
+      <text x="770" y="135" class="sm">JEUS: JeusServer.log</text>
+      <text x="770" y="175" class="sm">표준출력, 기본 로테이션 없음</text>
+      <text x="770" y="215" class="sm">예외 스택은 여기</text>
+
+      <text x="240" y="260" class="sm">request_time: 사용자가 겪은 전체 시간 (WEB 기준)</text>
+      <rect x="240" y="268" width="700" height="14" rx="3" class="n"/>
+      <text x="520" y="304" class="sm">upstream_response_time: WAS 처리 시간</text>
+      <rect x="520" y="310" width="380" height="14" rx="3" class="ne"/>
+    </svg></div>
+    <figcaption>두 막대의 차이가 크면 WAS 밖(느린 사용자 회선, 큰 응답 전송, WEB 자체)이 원인이고, 거의 같으면 WAS 안을 봐야 합니다. 그래서 access 로그에는 응답시간 필드를 꼭 넣어야 합니다. 기본 포맷에는 없습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>access 로그</b>: 요청 한 건에 한 줄. IP, 시각, 메서드·URL, 상태 코드, 바이트, 응답시간. 응답시간 필드: Apache <code>%D</code>(마이크로초), Nginx <code>$request_time</code>(초, ms 단위까지), Tomcat <code>%D</code>(Tomcat 9까지 ms, 10.1부터 µs).</li>
+    <li><b>error 로그</b>: WEB이 뒤 WAS와 통신하다 실패한 기록. 502·504의 직접적인 이유(connection refused, upstream timed out)가 여기에만 있습니다.</li>
+    <li><b>catalina.out</b>: Tomcat의 표준출력. <code>System.out</code>, 기동 로그, <code>kill -3</code> 스레드 덤프가 여기 쌓입니다. 기본 로테이션이 없어 디스크를 채우는 단골입니다.</li>
+    <li><b>JEUS·WebtoB</b>: JEUS는 <code>domains/&lt;도메인&gt;/servers/&lt;서버&gt;/logs/</code> 아래 <code>JeusServer.log</code>와 웹 엔진 access 로그, WebtoB는 설치 경로의 <code>log/</code> 아래 access·error 로그(http.m의 로깅 설정을 따름).</li>
+    <li><b>시간 맞추기</b>: 장애 분석은 “같은 시각의 WEB·WAS·DB 로그”를 나란히 보는 일입니다. 서버 시각이 몇 초만 어긋나도 엉뚱한 줄을 보게 되니 NTP(chrony) 동기화는 필수입니다.</li>
+    <li><b>요청 추적 ID</b>: WEB에서 <code>X-Request-ID</code>를 붙여 WAS 로그까지 남기면 한 요청을 끝까지 따라갈 수 있습니다. 이 생각을 자동화한 것이 APM의 트랜잭션 추적(13강)입니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Nginx — 응답시간과 처리한 WAS 주소 포함</div><pre>log_format main '$remote_addr [$time_local] "$request" $status $body_bytes_sent '
+                'rt=$request_time urt=$upstream_response_time up=$upstream_addr';
+access_log /var/log/nginx/access.log main;</pre></div>
+  <div class="code"><div class="cap">Apache — %D 추가</div><pre>LogFormat "%h %t \"%r\" %&gt;s %b %D" timed
+CustomLog logs/access_log timed</pre></div>
+  <div class="code"><div class="cap">logrotate (/etc/logrotate.d/tomcat)</div><pre>/app/tomcat/logs/catalina.out {
+    daily
+    rotate 14
+    compress
+    missingok
+    copytruncate      # java가 파일을 계속 잡고 있어도 재기동 없이 비운다
+}</pre></div>
+  <div class="code"><div class="cap">장애 때 자주 치는 명령</div><pre>tail -f access.log | grep -E '" 5[0-9]{2} '                  # 5xx 실시간
+awk '{print $9}' access.log | sort | uniq -c | sort -rn       # 상태 코드별 건수 (combined 포맷)
+grep 'rt=' access.log | awk -F'rt=' '{split($2,a," "); if (a[1]+0 &gt; 3) print}'   # 3초 넘는 요청 (위 nginx 포맷)
+df -h /app; du -sh /app/tomcat/logs/* | sort -h | tail       # 디스크 범인 찾기</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>큰 로그 파일을 <code>rm</code>으로 지웠는데 디스크가 안 줄면, 프로세스가 아직 그 파일을 쥐고 있는 겁니다. <code>lsof +L1</code>로 확인하세요. 운영 중인 로그는 지우지 말고 <code>: &gt; catalina.out</code>으로 비우는 게 안전합니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>디스크 100%, WAS 이상 동작</td><td>catalina.out 무한 증가, 덤프 파일 누적</td><td><code>df -h</code>, <code>du</code>, logrotate 설정</td></tr>
+    <tr><td>지운 로그만큼 디스크가 안 줄어듦</td><td>프로세스가 삭제된 파일을 잡고 있음</td><td><code>lsof +L1</code></td></tr>
+    <tr><td>5xx가 늘었는데 WAS 로그는 조용</td><td>WEB이 만든 502·504</td><td>WEB error 로그부터</td></tr>
+    <tr><td>로그 시각이 서버마다 안 맞음</td><td>NTP 미동기화, 타임존 차이</td><td><code>chronyc tracking</code>, 로그 타임존</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 7강 ============ -->
+<article id="l7" data-num="7" data-part="3부 · 운영" data-short="SSL/TLS 인증서" data-desc="인증서 체인, 종료 지점, 갱신과 만료 관리">
+  <p class="part">3부 · 운영</p>
+  <h2><span class="num">7</span>SSL/TLS와 인증서</h2>
+  <p class="lede">TLS는 통신을 암호화하고, 접속한 서버가 진짜인지 확인해 줍니다. 운영자에게 TLS는 대부분 <b>인증서 관리</b> 문제입니다. 만료, 중간 인증서 누락, 키 짝 불일치. 그리고 2026년부터 인증서 수명이 짧아져서 갱신은 이제 상시 업무입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="루트, 중간, 서버 인증서 체인과 브라우저와 서버 사이의 TLS 핸드셰이크">
+      <rect x="20" y="30" width="280" height="64" rx="8" class="n"/>
+      <text x="36" y="56" class="bd">루트 CA 인증서</text><text x="36" y="78" class="sm">브라우저·OS·Java에 이미 들어 있음</text>
+      <path d="M160 94V118" class="l"/><text x="172" y="111" class="sm">서명</text>
+      <rect x="20" y="120" width="280" height="64" rx="8" class="zp"/>
+      <text x="36" y="146" class="bd">중간 CA 인증서</text><text x="36" y="168" class="sm hot">서버가 같이 보내야 함</text>
+      <path d="M160 184V208" class="l"/><text x="172" y="201" class="sm">서명</text>
+      <rect x="20" y="210" width="280" height="64" rx="8" class="ne"/>
+      <text x="36" y="236" class="bd w">서버 인증서</text><text x="36" y="258" class="w" style="font-size:11.5px">www.example.com · 만료일 · 공개키</text>
+      <text x="20" y="304" class="sm">개인키(.key)는 서버에만, 절대 밖으로 안 나감</text>
+
+      <text x="450" y="34" class="c bd">브라우저</text>
+      <text x="870" y="34" class="c bd">WEB / LB</text>
+      <path d="M450 44V320" class="ld"/><path d="M870 44V320" class="ld"/>
+      <path d="M452 80H868" class="l"/><text x="660" y="72" class="c sm lb">ClientHello: 지원 버전·암호, 접속할 도메인(SNI)</text>
+      <path d="M868 128H452" class="l"/><text x="660" y="120" class="c sm lb">ServerHello + 서버 인증서 + 중간 인증서</text>
+      <text x="660" y="166" class="c sm hot">브라우저가 확인: 체인 연결 · 만료일 · 도메인 일치</text>
+      <path d="M452 204H868" class="l"/><text x="660" y="196" class="c sm lb">키 교환 끝 (Finished)</text>
+      <path d="M454 254H866" class="lg b2"/><text x="660" y="244" class="c sm lb emt">이후 HTTP는 전부 암호화</text>
+      <text x="870" y="296" class="c sm">여기서 TLS 종료,</text>
+      <text x="870" y="314" class="c sm">뒤 WAS는 보통 평문 HTTP</text>
+    </svg></div>
+    <figcaption>체인 중 하나라도 빠지거나 만료되면 확인 단계에서 실패하고 경고 화면이 뜹니다. TLS는 보통 LB나 WEB에서 끝나므로(오프로딩) 인증서는 거기에 있고, WAS는 <code>X-Forwarded-Proto</code> 헤더로 원래 요청이 https였다는 걸 압니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>인증서</b> = 도메인 + 공개키 + 유효기간 + CA의 서명. 짝이 되는 <b>개인키</b>는 서버에만 둡니다. 개인키가 유출되면 폐기하고 재발급해야 합니다.</li>
+    <li><b>체인</b>: 루트 → 중간 → 서버. 루트는 클라이언트에 이미 있고, 서버는 <b>서버 인증서 + 중간 인증서</b>를 함께 보내야 합니다(fullchain).</li>
+    <li><b>버전</b>: TLS 1.2와 1.3만 엽니다. SSLv3, TLS 1.0·1.1은 끕니다.</li>
+    <li><b>SNI</b>: IP 하나에 여러 도메인 인증서를 둘 수 있게, 클라이언트가 접속할 도메인을 처음에 알려줍니다.</li>
+    <li><b>파일 형식</b>: PEM(.crt/.pem/.key, Nginx·Apache·WebtoB), PKCS#12(.p12/.pfx), JKS(예전 Tomcat·JEUS). openssl과 keytool로 서로 변환합니다.</li>
+    <li><b>수명 단축</b>: CA/B 포럼 결정으로 공인 인증서 최대 유효기간이 2026년 3월 15일부터 200일, 2027년 3월 100일, 2029년 3월 47일로 줄어듭니다. 1년에 한 번 하던 교체가 몇 달에 한 번이 되므로 <b>자동 갱신(ACME)과 만료 모니터링</b>이 필수가 됩니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Nginx</div><pre>server {
+    listen 443 ssl;
+    server_name www.example.com;
+    ssl_certificate     /etc/ssl/www.example.com.fullchain.pem;   # 서버 + 중간 인증서
+    ssl_certificate_key /etc/ssl/www.example.com.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    location / {
+        proxy_pass http://was_pool;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+server { listen 80; server_name www.example.com; return 301 https://$host$request_uri; }</pre></div>
+  <div class="code"><div class="cap">Apache 2.4.8 이상 — 체인을 한 파일에</div><pre>SSLCertificateFile    /etc/ssl/www.example.com.fullchain.pem
+SSLCertificateKeyFile /etc/ssl/www.example.com.key
+# SSLCertificateChainFile 은 구버전 방식</pre></div>
+  <div class="code"><div class="cap">WebtoB (http.m, 형식 예시)</div><pre>*SSL
+ssl1    CertificateFile    = "/app/webtob/ssl/server.crt",
+        CertificateKeyFile = "/app/webtob/ssl/server.key",
+        CACertificateFile  = "/app/webtob/ssl/chain.crt"
+# *VHOST 에서 SSLFLAG = Y, SSLNAME = ssl1 로 연결</pre></div>
+  <div class="code"><div class="cap">점검 명령</div><pre># 서버가 실제로 내보내는 인증서의 대상·발급자·만료일
+openssl s_client -connect www.example.com:443 -servername www.example.com &lt;/dev/null 2&gt;/dev/null \
+  | openssl x509 -noout -subject -issuer -enddate
+# 체인 전체 보기 (인증서가 2장 이상 나와야 정상)
+openssl s_client -connect www.example.com:443 -servername www.example.com -showcerts &lt;/dev/null
+# 키와 인증서 짝 확인: 두 해시가 같아야 함
+openssl x509 -noout -pubkey -in server.crt | openssl sha256
+openssl pkey -pubout -in server.key | openssl sha256
+# JKS 안의 인증서와 유효기간
+keytool -list -v -keystore keystore.jks | grep -E 'Alias|Valid'</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“PC 브라우저는 되는데 모바일 앱이나 Java 연동만 실패해요”는 거의 항상 <b>중간 인증서 누락</b>입니다. PC 브라우저는 예전에 받아 둔 중간 인증서를 알아서 채워 넣어 증상을 숨깁니다. 반대로 우리 WAS가 외부 API를 부를 때 <code>PKIX path building failed</code>가 나면 Java truststore(cacerts)에 상대 CA가 없는 것입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>전면 경고 화면, API 호출 실패</td><td>인증서 만료</td><td>만료일 모니터링(30·14·7일 전 알림), 자동 갱신 로그</td></tr>
+    <tr><td>모바일·Java에서만 실패</td><td>중간 인증서 누락</td><td><code>-showcerts</code>로 체인 수, fullchain 적용</td></tr>
+    <tr><td>교체 후 WEB 기동 실패</td><td>키·인증서 짝 불일치, 키 비밀번호</td><td>공개키 해시 비교, error 로그</td></tr>
+    <tr><td>교체했는데 예전 인증서가 보임</td><td>reload 안 함, LB에 따로 있음, 일부 서버 누락</td><td>모든 WEB 노드와 LB 각각 확인</td></tr>
+    <tr><td>로그인 후 http로 튐, 무한 리다이렉트</td><td>TLS 종료 뒤 WAS가 http로 인식</td><td><code>X-Forwarded-Proto</code>, RemoteIpValve</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 8강 ============ -->
+<article id="l8" data-num="8" data-part="3부 · 운영" data-short="장애 대응과 덤프" data-desc="증거부터 남기는 순서, 스레드 덤프와 힙 덤프 읽기">
+  <p class="part">3부 · 운영</p>
+  <h2><span class="num">8</span>장애 대응: 스레드 덤프와 힙 덤프</h2>
+  <p class="lede">장애 중에는 재기동이 가장 빠른 복구입니다. 하지만 재기동하면 원인도 같이 사라집니다. 그래서 순서는 언제나 <b>증거 먼저, 복구 다음</b>입니다. 덤프 몇 개 뜨는 데 1분이면 충분합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="장애 대응 네 단계와, 세 번 뜬 스레드 덤프에서 같은 위치에 멈춘 스레드를 찾는 방법">
+      <rect x="20" y="20" width="210" height="110" rx="10" class="n"/>
+      <text x="36" y="48" class="bd">① 증상 확인</text><text x="36" y="72" class="sm">응답 지연 · 5xx 증가</text><text x="36" y="92" class="sm">CPU · 메모리 · 스레드 수</text><text x="36" y="112" class="sm">어느 WAS만? 전부?</text>
+      <rect x="270" y="20" width="210" height="110" rx="10" class="ne"/>
+      <text x="286" y="48" class="bd w">② 증거 수집</text><text x="286" y="72" class="w" style="font-size:11.5px">스레드 덤프 5초 간격 3회</text><text x="286" y="92" class="w" style="font-size:11.5px">필요하면 힙 덤프</text><text x="286" y="112" class="w" style="font-size:11.5px">GC 로그 · access 로그 보관</text>
+      <rect x="520" y="20" width="210" height="110" rx="10" class="n"/>
+      <text x="536" y="48" class="bd">③ 복구</text><text x="536" y="72" class="sm">해당 WAS를 LB에서 제외</text><text x="536" y="92" class="sm">재기동 · 롤백</text><text x="536" y="112" class="sm">정상 확인 후 복귀</text>
+      <rect x="770" y="20" width="210" height="110" rx="10" class="n"/>
+      <text x="786" y="48" class="bd">④ 원인 분석</text><text x="786" y="72" class="sm">덤프 비교 · MAT 분석</text><text x="786" y="92" class="sm">재발 방지 조치</text><text x="786" y="112" class="sm">장애 보고서</text>
+      <path d="M230 75H268" class="l"/><path d="M480 75H518" class="l"/><path d="M730 75H768" class="l"/>
+      <text x="500" y="156" class="c sm hot">②를 건너뛰고 재기동하면 원인이 같이 사라진다</text>
+
+      <text x="270" y="190" class="c sm">덤프 1 (0초)</text>
+      <text x="510" y="190" class="c sm">덤프 2 (+5초)</text>
+      <text x="750" y="190" class="c sm">덤프 3 (+10초)</text>
+      <text x="20" y="216" class="mo">exec-12</text>
+      <text x="20" y="246" class="mo">exec-13</text>
+      <text x="20" y="276" class="mo">exec-14</text>
+      <text x="20" y="306" class="mo">exec-15</text>
+      <g>
+        <rect x="160" y="200" width="220" height="24" rx="4" class="zp"/><text x="170" y="217" class="mo">BLOCKED  OrderDao.save</text>
+        <rect x="400" y="200" width="220" height="24" rx="4" class="zp"/><text x="410" y="217" class="mo">BLOCKED  OrderDao.save</text>
+        <rect x="640" y="200" width="220" height="24" rx="4" class="zp"/><text x="650" y="217" class="mo">BLOCKED  OrderDao.save</text>
+        <rect x="160" y="230" width="220" height="24" rx="4" class="zn"/><text x="170" y="247" class="mo">RUNNABLE parseJson</text>
+        <rect x="400" y="230" width="220" height="24" rx="4" class="zn"/><text x="410" y="247" class="mo">RUNNABLE render</text>
+        <rect x="640" y="230" width="220" height="24" rx="4" class="zn"/><text x="650" y="247" class="mo">TIMED_WAIT sleep</text>
+        <rect x="160" y="260" width="220" height="24" rx="4" class="zp"/><text x="170" y="277" class="mo">WAITING  getConnection</text>
+        <rect x="400" y="260" width="220" height="24" rx="4" class="zp"/><text x="410" y="277" class="mo">WAITING  getConnection</text>
+        <rect x="640" y="260" width="220" height="24" rx="4" class="zp"/><text x="650" y="277" class="mo">WAITING  getConnection</text>
+        <rect x="160" y="290" width="220" height="24" rx="4" class="zn"/><text x="170" y="307" class="mo">RUNNABLE socketRead</text>
+        <rect x="400" y="290" width="220" height="24" rx="4" class="zn"/><text x="410" y="307" class="mo">RUNNABLE doFilter</text>
+        <rect x="640" y="290" width="220" height="24" rx="4" class="zn"/><text x="650" y="307" class="mo">RUNNABLE write</text>
+      </g>
+      <text x="880" y="240" class="sm hot">세 번 모두</text>
+      <text x="880" y="258" class="sm hot">같은 자리 =</text>
+      <text x="880" y="276" class="sm hot">병목</text>
+    </svg></div>
+    <figcaption>덤프 한 장은 사진 한 장이라 우연히 걸린 장면일 수 있습니다. 몇 초 간격으로 세 번 떠서, 계속 같은 줄에 멈춰 있는 스레드(분홍)를 찾습니다. 위 예에서는 락 하나와 커넥션 풀 고갈이 동시에 보입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>스레드 덤프</b>: 그 순간 모든 스레드가 어떤 코드 줄에 있는지 찍은 스냅샷. 가볍고(수백 ms) 운영 중에도 뜰 수 있습니다. 느림·멈춤·CPU 100%에 씁니다.</li>
+    <li><b>상태 읽기</b>: RUNNABLE은 실행 중 또는 네트워크 읽기 대기, BLOCKED는 <code>synchronized</code> 락 대기, WAITING·TIMED_WAITING은 조건 대기(풀에서 커넥션 기다림, sleep 등).</li>
+    <li><b>락 주인 찾기</b>: BLOCKED 스레드의 <code>waiting to lock &lt;0x…&gt;</code> 주소를 덤프에서 검색하면 <code>locked &lt;0x…&gt;</code>를 가진 스레드가 나옵니다. 그 스레드가 뭘 하고 있는지가 진짜 원인입니다. 데드락이면 덤프 끝에 <code>Found one Java-level deadlock</code>이 자동으로 찍힙니다.</li>
+    <li><b>CPU 100%</b>: <code>top -H</code>로 CPU를 먹는 스레드 번호를 찾고 16진수로 바꿔 덤프의 <code>nid=0x…</code>와 맞춥니다.</li>
+    <li><b>힙 덤프</b>: 메모리 전체 사진. 파일 크기가 힙 사용량만큼(수 GB) 되고, 뜨는 동안 JVM이 수 초~수십 초 멈춥니다. 운영 중 수동으로 뜰 때는 LB에서 빼고, 디스크 여유를 먼저 확인합니다. 분석은 Eclipse MAT의 Leak Suspects와 Dominator Tree로 “누가 메모리를 쥐고 있나”를 봅니다.</li>
+    <li><b>JEUS·WebLogic도 같음</b>: 결국 java 프로세스라 <code>jcmd</code>, <code>jstack</code>, <code>kill -3</code>이 똑같이 통합니다. 제품 관리 콘솔에도 덤프 기능이 있습니다.</li>
+  </ul>
+
+  <h3>명령 모음</h3>
+  <div class="code"><div class="cap">WAS 실행 계정으로 실행</div><pre>PID=$(pgrep -f catalina)                          # 또는 ps -ef | grep java
+
+# 스레드 덤프 3회
+for i in 1 2 3; do jcmd $PID Thread.print &gt; td_$(date +%H%M%S).txt; sleep 5; done
+# jcmd가 없으면: kill -3 $PID   → catalina.out(표준출력)에 찍힘, 프로세스는 안 죽음
+
+# CPU 먹는 스레드 찾기
+top -H -p $PID                                     # 가장 높은 PID(=스레드 번호), 예: 23456
+printf '%x\n' 23456                                # → 5ba0
+grep -A 15 'nid=0x5ba0' td_*.txt
+
+# 힙 덤프 (살아 있는 객체만, 수 초 이상 멈춤 주의)
+jcmd $PID GC.heap_dump /dump/heap_$(date +%F_%H%M).hprof</pre></div>
+  <div class="code"><div class="cap">스레드 덤프 한 토막 읽기</div><pre>"http-nio-8080-exec-12" #45 daemon prio=5 os_prio=0 tid=0x00007f3a… nid=0x5ba0 waiting for monitor entry
+   java.lang.Thread.State: BLOCKED (on object monitor)
+        at com.shop.order.OrderDao.save(OrderDao.java:88)
+        - waiting to lock &lt;0x00000006c1a2b3c8&gt; (a java.lang.Object)
+        at com.shop.order.OrderService.order(OrderService.java:41)
+# 같은 주소 0x00000006c1a2b3c8 을 "locked" 로 가진 스레드를 찾는다 → 그게 범인</pre></div>
+
+  <h3>덤프 패턴으로 원인 좁히기</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>덤프에서 보이는 것</th><th>뜻과 조치</th></tr></thead><tbody>
+    <tr><td>느림·멈춤, CPU 낮음</td><td>다수가 WAITING, <code>getConnection</code></td><td>커넥션 풀 고갈(4강). DB 느린 쿼리·락, 누수 확인</td></tr>
+    <tr><td>느림·멈춤, CPU 낮음</td><td>다수가 BLOCKED, 같은 락 주소</td><td>락 경합. 락 주인 스레드의 스택이 원인</td></tr>
+    <tr><td>느림, CPU 낮음</td><td>다수가 RUNNABLE <code>socketRead</code> / <code>NioSocketImpl.read</code></td><td>외부 API·DB 응답 대기. 타임아웃 미설정 의심</td></tr>
+    <tr><td>CPU 100%</td><td>특정 스레드가 세 번 다 RUNNABLE, 같은 줄</td><td>무한 루프, 무거운 정규식, 대량 처리</td></tr>
+    <tr><td>CPU 높고 전부 느림</td><td>GC 스레드 바쁨, <code>jstat</code> FGC 급증</td><td>힙 부족(3강). 힙 덤프 확보</td></tr>
+    <tr><td>완전 멈춤</td><td><code>Found one Java-level deadlock</code></td><td>데드락. 재기동 후 개발 수정</td></tr>
+  </tbody></table></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>장애 때 머리가 하얘지는 건 누구나 같습니다. 위 명령들을 <b>스크립트 하나로 미리 만들어</b> 서버마다 같은 경로에 둬 두세요. 덤프 3회, <code>jstat</code>, <code>top -H</code>, <code>netstat</code> 요약, 최근 로그 1000줄을 한 폴더에 모으는 정도면 충분합니다. 이 스크립트가 나중에 자동 조치(12·14강)의 출발점이 됩니다.</p>
+  </div>
+</article>
+
+<!-- ============ 9강 ============ -->
+<article id="l9" data-num="9" data-part="3부 · 운영" data-short="배포와 무중단" data-desc="롤링 배포 순서, 드레인, 헬스체크, 롤백">
+  <p class="part">3부 · 운영</p>
+  <h2><span class="num">9</span>배포와 무중단 재기동</h2>
+  <p class="lede">무중단의 원리는 단순합니다. <b>어느 순간에도 한 대 이상은 요청을 받고 있게</b> 하는 것. 그러려면 WAS 2대 이상, 세션 대책(5강), 그리고 LB에서 한 대씩 빼고 넣는 절차가 있어야 합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="롤링 배포 네 단계: WAS1을 빼고, 배포하고, 헬스체크 후 복귀시키고, WAS2도 같은 순서로">
+      <g>
+        <rect x="10" y="16" width="232" height="232" rx="10" class="zn"/>
+        <text x="24" y="42" class="bd">① WAS1 분리</text>
+        <rect x="86" y="58" width="80" height="32" rx="6" class="n"/><text x="126" y="79" class="c">LB</text>
+        <rect x="22" y="140" width="98" height="60" rx="7" class="n"/><text x="71" y="166" class="c bd">WAS1</text><text x="71" y="186" class="c sm">v1</text>
+        <rect x="132" y="140" width="98" height="60" rx="7" class="n"/><text x="181" y="166" class="c bd">WAS2</text><text x="181" y="186" class="c sm">v1</text>
+        <path d="M112 90L76 138" class="ld"/><path d="M140 90L176 138" class="lg"/>
+        <text x="126" y="228" class="c sm">새 요청 차단, 남은 요청 마무리</text>
+      </g>
+      <g>
+        <rect x="257" y="16" width="232" height="232" rx="10" class="zn"/>
+        <text x="271" y="42" class="bd">② WAS1 배포</text>
+        <rect x="333" y="58" width="80" height="32" rx="6" class="n"/><text x="373" y="79" class="c">LB</text>
+        <rect x="269" y="140" width="98" height="60" rx="7" class="zp"/><text x="318" y="166" class="c bd">WAS1</text><text x="318" y="186" class="c sm">배포 중</text>
+        <rect x="379" y="140" width="98" height="60" rx="7" class="n"/><text x="428" y="166" class="c bd">WAS2</text><text x="428" y="186" class="c sm">v1</text>
+        <path d="M387 90L423 138" class="lg"/>
+        <text x="373" y="228" class="c sm">중지 → v2 교체 → 기동</text>
+      </g>
+      <g>
+        <rect x="504" y="16" width="232" height="232" rx="10" class="zn"/>
+        <text x="518" y="42" class="bd">③ 확인 후 복귀</text>
+        <rect x="580" y="58" width="80" height="32" rx="6" class="n"/><text x="620" y="79" class="c">LB</text>
+        <rect x="516" y="140" width="98" height="60" rx="7" class="ne"/><text x="565" y="166" class="c bd w">WAS1</text><text x="565" y="186" class="c w" style="font-size:11.5px">v2</text>
+        <rect x="626" y="140" width="98" height="60" rx="7" class="n"/><text x="675" y="166" class="c bd">WAS2</text><text x="675" y="186" class="c sm">v1</text>
+        <path d="M606 90L570 138" class="lg"/><path d="M634 90L670 138" class="lg"/>
+        <text x="620" y="228" class="c sm">헬스체크 OK, 워밍업 후 투입</text>
+      </g>
+      <g>
+        <rect x="751" y="16" width="232" height="232" rx="10" class="zn"/>
+        <text x="765" y="42" class="bd">④ WAS2 반복</text>
+        <rect x="827" y="58" width="80" height="32" rx="6" class="n"/><text x="867" y="79" class="c">LB</text>
+        <rect x="763" y="140" width="98" height="60" rx="7" class="ne"/><text x="812" y="166" class="c bd w">WAS1</text><text x="812" y="186" class="c w" style="font-size:11.5px">v2</text>
+        <rect x="873" y="140" width="98" height="60" rx="7" class="zp"/><text x="922" y="166" class="c bd">WAS2</text><text x="922" y="186" class="c sm">배포 중</text>
+        <path d="M853 90L817 138" class="lg"/><path d="M881 90L917 138" class="ld"/>
+        <text x="867" y="228" class="c sm">같은 순서로 반복</text>
+      </g>
+      <text x="500" y="284" class="c bd emt">초록 화살표가 끊기는 순간이 한 번도 없다 = 무중단</text>
+    </svg></div>
+    <figcaption>③과 ④ 사이에는 v1과 v2가 동시에 서비스합니다. 그래서 신구 버전이 같은 DB, 같은 세션을 함께 써도 문제가 없게 만들어야 합니다. 쿠버네티스의 롤링 업데이트(11강)는 이 네 단계를 자동으로 반복하는 것입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>드레인</b>: 새 요청만 끊고, 처리 중인 요청은 끝까지 처리하게 둔 뒤 내립니다. mod_jk는 worker 상태를 <b>Disabled</b>(새 세션만 차단, 기존 sticky 세션은 유지)와 <b>Stopped</b>(전부 차단)로 구분합니다.</li>
+    <li><b>헬스체크</b>: LB가 주기적으로 부르는 URL(<code>/health</code>). 프로세스만 보는 얕은 체크와 DB 연결까지 보는 깊은 체크가 있습니다. 투입 판단은 깊은 쪽으로 하되, DB 장애 때 모든 WAS가 한꺼번에 빠지지 않게 주의합니다.</li>
+    <li><b>워밍업</b>: 막 뜬 JVM은 JIT 컴파일 전이고 캐시도 비어 있어 처음 몇 분이 느립니다. 대표 URL을 몇 번 불러 준 뒤 투입합니다.</li>
+    <li><b>graceful reload</b>: WEB 설정 변경은 재기동 대신 reload로. Nginx <code>nginx -s reload</code>, Apache <code>apachectl -k graceful</code>. 기존 연결은 끝까지 처리됩니다. 반드시 문법 검사를 먼저 합니다.</li>
+    <li><b>다른 배포 방식</b>: 블루/그린(똑같은 신버전 환경을 옆에 띄우고 LB를 한 번에 전환, 롤백도 전환 한 번), 카나리(일부 트래픽만 신버전으로 먼저). Tomcat은 <code>app##002.war</code> 같은 병렬 배포로 기존 세션은 구버전, 새 세션은 신버전이 처리하게 할 수도 있습니다.</li>
+    <li><b>롤백 준비</b>: 이전 산출물 보관, 그리고 DB 스키마는 “추가 먼저, 삭제는 다음 배포에”(expand → contract). 그래야 v1로 되돌려도 돌아갑니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Nginx — WAS1을 빼고 graceful reload</div><pre>upstream was_pool {
+    server 10.0.1.11:8080 down;    # 배포 대상
+    server 10.0.1.12:8080;
+}
+# 문법 검사 후 reload
+nginx -t &amp;&amp; nginx -s reload</pre></div>
+  <div class="code"><div class="cap">mod_jk — 상태 화면에서 런타임 제어</div><pre>worker.list=lb,jkstatus
+worker.jkstatus.type=status
+# httpd.conf:  JkMount /jkstatus jkstatus   (관리망에서만 접근 허용)
+# 화면에서 was1 → Activation: Disabled → 배포 → Active</pre></div>
+  <div class="code"><div class="cap">배포 스크립트 뼈대</div><pre>TARGET=10.0.1.11
+# 1) LB에서 제외 (위 방법 중 하나)
+# 2) 드레인 대기
+sleep 30
+# 3) 중지 → 교체 → 기동
+ssh $TARGET '/app/tomcat/bin/shutdown.sh; cp /deploy/app-v2.war /app/tomcat/webapps/app.war; /app/tomcat/bin/startup.sh'
+# 4) 헬스체크가 통과할 때까지 대기 (최대 5분)
+for i in $(seq 1 100); do curl -fs http://$TARGET:8080/health &amp;&amp; break; sleep 3; done
+# 5) 워밍업 후 LB에 복귀</pre></div>
+  <div class="code"><div class="cap">Spring Boot — 종료 신호를 받으면 처리 중 요청을 마치고 내려감</div><pre>server.shutdown=graceful
+spring.lifecycle.timeout-per-shutdown-phase=30s</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>배포 사고의 대부분은 기술이 아니라 <b>순서</b>에서 납니다. LB에서 빼기 전에 WAS를 내리면 그 사이 요청이 502가 됩니다. 손으로 할 때도 체크리스트를 꼭 보고, 반복되면 Ansible(12강)로 순서 자체를 코드로 고정하세요.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>배포 중 502가 잠깐 튐</td><td>LB 제외 전에 종료, 헬스체크 주기가 김</td><td>순서: 제외 → 드레인 → 종료, 헬스체크 간격</td></tr>
+    <tr><td>배포 후 사용자 로그아웃</td><td>세션 대책 없이 재기동</td><td>5강 세션 방식</td></tr>
+    <tr><td>투입 직후 응답 느림</td><td>콜드 스타트(JIT·캐시)</td><td>워밍업 절차</td></tr>
+    <tr><td>reload했더니 WEB 전체가 안 뜸</td><td>설정 문법 오류</td><td><code>nginx -t</code>, <code>apachectl configtest</code>, WebtoB <code>wscfl -i</code> 먼저</td></tr>
+    <tr><td>롤백했는데도 에러</td><td>DB 스키마를 구버전과 호환 안 되게 바꿈</td><td>expand → contract 원칙</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 10강 ============ -->
+<article id="l10" data-num="10" data-part="4부 · 현대화" data-short="컨테이너" data-desc="이미지와 컨테이너, WAS를 컨테이너에 담을 때 달라지는 것">
+  <p class="part">4부 · 현대화</p>
+  <h2><span class="num">10</span>컨테이너와 Docker</h2>
+  <p class="lede">지금까지는 서버에 JDK를 깔고, Tomcat을 풀고, 설정을 고치고, WAR를 올렸습니다. 컨테이너는 이 전부를 <b>이미지 하나로 포장</b>해 어느 서버에서든 똑같이 실행하게 합니다. “운영 서버만 설정이 달라요”가 사라지는 대신, 로그·메모리·종료 신호를 다루는 방식이 바뀝니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="서버에 직접 설치하는 방식과 이미지로 포장한 컨테이너 방식 비교, 그리고 빌드에서 레지스트리를 거쳐 실행까지의 흐름">
+      <text x="160" y="34" class="c bd">기존: 서버에 직접 설치</text>
+      <rect x="30" y="54" width="260" height="170" rx="8" class="zp"/>
+      <text x="160" y="90" class="c">JDK 설치</text>
+      <text x="160" y="120" class="c">Tomcat 압축 해제</text>
+      <text x="160" y="150" class="c">setenv.sh · server.xml 수정</text>
+      <text x="160" y="180" class="c">app.war 복사</text>
+      <text x="160" y="210" class="c sm hot">서버마다 조금씩 달라진다</text>
+      <rect x="30" y="232" width="260" height="34" rx="6" class="n"/><text x="160" y="254" class="c">OS (RHEL · Rocky)</text>
+      <rect x="30" y="272" width="260" height="34" rx="6" class="n"/><text x="160" y="294" class="c">서버 / VM</text>
+
+      <text x="470" y="34" class="c bd">컨테이너: 이미지로 포장</text>
+      <rect x="340" y="54" width="126" height="170" rx="8" class="zg"/>
+      <rect x="474" y="54" width="126" height="170" rx="8" class="zg"/>
+      <text x="403" y="76" class="c sm">컨테이너 1</text><text x="537" y="76" class="c sm">컨테이너 2</text>
+      <rect x="348" y="86" width="110" height="28" rx="4" class="ne"/><text x="403" y="105" class="c w" style="font-size:12px">app.war</text>
+      <rect x="348" y="118" width="110" height="28" rx="4" class="n"/><text x="403" y="137" class="c" style="font-size:12px">Tomcat</text>
+      <rect x="348" y="150" width="110" height="28" rx="4" class="n"/><text x="403" y="169" class="c" style="font-size:12px">JDK 21</text>
+      <rect x="348" y="182" width="110" height="28" rx="4" class="n"/><text x="403" y="201" class="c" style="font-size:12px">베이스 OS</text>
+      <rect x="482" y="86" width="110" height="28" rx="4" class="ne"/><text x="537" y="105" class="c w" style="font-size:12px">app.war</text>
+      <rect x="482" y="118" width="110" height="28" rx="4" class="n"/><text x="537" y="137" class="c" style="font-size:12px">Tomcat</text>
+      <rect x="482" y="150" width="110" height="28" rx="4" class="n"/><text x="537" y="169" class="c" style="font-size:12px">JDK 21</text>
+      <rect x="482" y="182" width="110" height="28" rx="4" class="n"/><text x="537" y="201" class="c" style="font-size:12px">베이스 OS</text>
+      <rect x="340" y="232" width="260" height="34" rx="6" class="n"/><text x="470" y="254" class="c">OS + 컨테이너 런타임</text>
+      <rect x="340" y="272" width="260" height="34" rx="6" class="n"/><text x="470" y="294" class="c">서버 / VM</text>
+
+      <rect x="700" y="20" width="270" height="48" rx="8" class="n"/><text x="835" y="49" class="c">Dockerfile + app.war</text>
+      <path d="M835 68V100" class="l"/><text x="848" y="89" class="sm mo">docker build</text>
+      <rect x="700" y="102" width="270" height="48" rx="8" class="ne"/><text x="835" y="131" class="c w bd">이미지  shop:1.4.2</text>
+      <path d="M835 150V182" class="l"/><text x="848" y="171" class="sm mo">docker push</text>
+      <rect x="700" y="184" width="270" height="48" rx="8" class="n"/><text x="835" y="213" class="c">레지스트리 (Harbor · ECR · GHCR)</text>
+      <path d="M835 232V264" class="l"/><text x="848" y="253" class="sm mo">pull · run</text>
+      <rect x="700" y="266" width="270" height="48" rx="8" class="zg"/><text x="835" y="295" class="c">개발 · 검증 · 운영에서 같은 이미지</text>
+    </svg></div>
+    <figcaption>왼쪽은 서버마다 손으로 쌓은 결과라 조금씩 다를 수밖에 없습니다. 가운데는 같은 이미지에서 찍어 낸 컨테이너라 내용이 완전히 같습니다. 오른쪽처럼 한 번 빌드한 이미지에 버전 태그를 붙여 모든 환경에 그대로 올립니다.</figcaption>
+  </figure>
+
+  <h3>기존 개념과 대응</h3>
+  <div class="tw"><table class="map"><thead><tr><th>기존 WEB/WAS 운영</th><th>컨테이너에서는</th></tr></thead><tbody>
+    <tr><td>설치 디렉터리 + setenv.sh + WAR</td><td><b>이미지</b> (Dockerfile로 정의, 버전 태그)</td></tr>
+    <tr><td>서버 한 대에서 도는 WAS 프로세스</td><td><b>컨테이너</b> (이미지를 실행한 것)</td></tr>
+    <tr><td>WAR 교체 후 재기동</td><td>새 이미지로 <b>컨테이너를 통째로 교체</b> (안에서 고치지 않음)</td></tr>
+    <tr><td>/app/tomcat/logs 아래 파일</td><td><b>표준출력(stdout)</b> 로그를 수집기가 가져감</td></tr>
+    <tr><td>-Xmx4g 고정</td><td>컨테이너 메모리 한도 + <code>-XX:MaxRAMPercentage</code></td></tr>
+    <tr><td>설정 파일 직접 수정</td><td>환경 변수, 마운트한 설정 파일(쿠버네티스에선 ConfigMap)</td></tr>
+  </tbody></table></div>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>이미지와 레이어</b>: 이미지는 읽기 전용 층의 묶음입니다. 베이스 OS, JDK, Tomcat, 앱이 층으로 쌓이고, 바뀐 층만 다시 받습니다. 그래서 자주 바뀌는 것(앱)을 맨 위에 둡니다.</li>
+    <li><b>불변(immutable)</b>: 돌고 있는 컨테이너 안에 들어가 파일을 고치지 않습니다. 고치면 다음 교체 때 사라집니다. 바꿀 게 있으면 이미지를 새로 만듭니다.</li>
+    <li><b>격리</b>: 컨테이너는 가상머신이 아니라 같은 커널을 나눠 쓰는 프로세스입니다. 리눅스 namespace로 서로 안 보이게, cgroup으로 CPU·메모리를 제한합니다.</li>
+    <li><b>JVM과 메모리 한도</b>: 최신 JDK(8u191 이상, 10 이상)는 컨테이너 한도를 인식합니다. 힙은 한도의 70~75% 정도로 두고 나머지는 힙 밖(3강)에 남깁니다. 한도를 넘으면 JVM의 OOM이 아니라 커널이 컨테이너를 죽입니다(종료 코드 137, OOMKilled).</li>
+    <li><b>로그</b>: 컨테이너가 지워지면 안의 파일도 사라집니다. 로그는 표준출력으로 내보내 수집기(Fluent Bit 등)가 모으게 하거나, 볼륨에 씁니다.</li>
+    <li><b>종료 신호</b>: <code>docker stop</code>은 SIGTERM을 보내고 기다렸다가 SIGKILL합니다. Java가 PID 1로 직접 받아야 graceful 종료(9강)가 됩니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Dockerfile — Tomcat 위에 WAR 얹기</div><pre>FROM tomcat:10.1-jdk21-temurin
+ENV TZ=Asia/Seoul \
+    JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps"
+RUN rm -rf /usr/local/tomcat/webapps/*          # 기본 예제 앱 제거
+COPY target/app.war /usr/local/tomcat/webapps/ROOT.war
+EXPOSE 8080
+CMD ["catalina.sh", "run"]                       # exec 형식: 종료 신호가 java까지 전달됨</pre></div>
+  <div class="code"><div class="cap">빌드·실행·점검</div><pre>docker build -t registry.example.com/shop:1.4.2 .
+docker push registry.example.com/shop:1.4.2
+docker run -d --name shop -p 8080:8080 --memory 2g -v /data/dumps:/dumps registry.example.com/shop:1.4.2
+
+docker ps                                        # 실행 중 목록, 상태
+docker logs -f --tail 200 shop                   # catalina.out 대신
+docker exec -it shop jcmd 1 Thread.print         # 8강 스레드 덤프, java는 보통 PID 1
+docker inspect shop --format '{{.State.OOMKilled}} {{.State.ExitCode}}'
+docker stats                                     # 컨테이너별 CPU·메모리</pre></div>
+  <div class="code"><div class="cap">실습용 docker-compose.yml — Nginx + Tomcat 2대</div><pre>services:
+  web:
+    image: nginx:1.27
+    ports: ["80:80"]
+    volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+  was1:
+    image: tomcat:10.1-jdk21-temurin
+  was2:
+    image: tomcat:10.1-jdk21-temurin
+# nginx.conf 의 upstream 에 was1:8080, was2:8080 을 적으면 1강 구성이 그대로 생긴다</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>컨테이너 기본 시간대는 대부분 UTC입니다. 로그 시각이 9시간 어긋나 장애 분석이 꼬이는 일이 흔하니 <code>TZ</code>를 꼭 맞추세요. 그리고 “컨테이너가 계속 재시작해요”면 제일 먼저 종료 코드를 봅니다. 137이면 메모리 한도 초과, 143이면 정상 종료 신호, 1이면 앱 오류입니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>컨테이너가 갑자기 종료, 코드 137</td><td>메모리 한도 초과(OOMKilled)</td><td><code>docker inspect</code>의 OOMKilled, 힙 비율, 힙 밖 사용량</td></tr>
+    <tr><td>재시작하면 로그가 사라짐</td><td>로그를 컨테이너 안 파일에만 씀</td><td>stdout 또는 볼륨, 로그 수집기</td></tr>
+    <tr><td>종료가 늘 10초씩 걸리고 요청이 끊김</td><td>SIGTERM이 java에 안 감(shell 형식 CMD)</td><td>CMD를 exec 형식으로, graceful 설정</td></tr>
+    <tr><td>로그 시각 9시간 차이</td><td>타임존 UTC</td><td><code>TZ</code> 환경 변수</td></tr>
+    <tr><td>운영에 올린 버전이 뭔지 모름</td><td><code>latest</code> 태그 사용</td><td>버전 태그 고정, 이미지 다이제스트 기록</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 11강 ============ -->
+<article id="l11" data-num="11" data-part="4부 · 현대화" data-short="쿠버네티스" data-desc="Pod·Service·Ingress가 WEB/WAS 운영의 무엇을 대신하나">
+  <p class="part">4부 · 현대화</p>
+  <h2><span class="num">11</span>쿠버네티스</h2>
+  <p class="lede">쿠버네티스는 컨테이너 수십~수천 개를 “원하는 상태”대로 유지해 주는 시스템입니다. “WAS 4대, 버전 1.4.2, 각각 메모리 2GB”라고 적어 두면, 죽은 것은 다시 띄우고, 배포는 9강의 롤링 순서대로 알아서 합니다. 운영자의 일은 서버를 만지는 것에서 <b>원하는 상태를 정확히 적는 것</b>으로 옮겨 갑니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 370" role="img" aria-label="사용자에서 Ingress, Service를 거쳐 두 노드에 흩어진 Pod 네 개로 요청이 간다. 준비되지 않은 Pod에는 요청이 가지 않는다">
+      <rect x="150" y="16" width="840" height="344" rx="12" class="zg"/>
+      <text x="166" y="40" class="sm">Kubernetes 클러스터</text>
+      <rect x="20" y="160" width="100" height="50" rx="8" class="n"/><text x="70" y="190" class="c bd">사용자</text>
+      <path d="M120 185H178" class="l"/>
+      <rect x="180" y="150" width="160" height="70" rx="8" class="ne"/>
+      <text x="260" y="180" class="c bd w">Ingress</text><text x="260" y="202" class="c w" style="font-size:11.5px">= WEB · 리버스 프록시</text>
+      <path d="M340 185H398" class="l"/><text x="369" y="140" class="c sm">경로 규칙</text>
+      <rect x="400" y="150" width="160" height="70" rx="8" class="n"/>
+      <text x="480" y="180" class="c bd">Service</text><text x="480" y="202" class="c sm">= LB · upstream 목록</text>
+      <path d="M560 185H610" class="l" style="marker-end:none"/>
+      <path d="M610 76V301" class="l" style="marker-end:none"/>
+
+      <rect x="640" y="30" width="340" height="150" rx="10" class="zn"/>
+      <text x="964" y="48" class="e sm">노드 1</text>
+      <rect x="660" y="50" width="300" height="52" rx="7" class="n"/><text x="676" y="81" class="mo">pod  shop-7f9c-a</text>
+      <rect x="878" y="64" width="66" height="24" rx="4" class="eb"/><text x="911" y="81" class="bn" style="font-size:11.5px">Ready</text>
+      <rect x="660" y="120" width="300" height="52" rx="7" class="n"/><text x="676" y="151" class="mo">pod  shop-7f9c-b</text>
+      <rect x="878" y="134" width="66" height="24" rx="4" class="eb"/><text x="911" y="151" class="bn" style="font-size:11.5px">Ready</text>
+
+      <rect x="640" y="196" width="340" height="150" rx="10" class="zn"/>
+      <text x="964" y="214" class="e sm">노드 2</text>
+      <rect x="660" y="216" width="300" height="52" rx="7" class="n"/><text x="676" y="247" class="mo">pod  shop-7f9c-c</text>
+      <rect x="878" y="230" width="66" height="24" rx="4" class="eb"/><text x="911" y="247" class="bn" style="font-size:11.5px">Ready</text>
+      <rect x="660" y="286" width="300" height="52" rx="7" class="zp"/><text x="676" y="317" class="mo">pod  shop-7f9c-d</text>
+      <rect x="866" y="300" width="80" height="24" rx="4" class="hb"/><text x="906" y="317" class="bn" style="font-size:11.5px">NotReady</text>
+
+      <path d="M610 76H658" class="lg"/><path d="M610 146H658" class="lg"/><path d="M610 242H658" class="lg"/><path d="M610 312H658" class="lh"/>
+
+      <text x="180" y="262" class="sm">Deployment: Pod 개수와 버전 관리 (replicas: 4)</text>
+      <text x="180" y="286" class="sm">ConfigMap · Secret: 설정 파일과 비밀번호</text>
+      <text x="180" y="310" class="sm">HPA: 부하에 따라 Pod 수 자동 조절</text>
+      <text x="180" y="334" class="sm">readinessProbe: 9강 헬스체크 = 트래픽 받을 자격</text>
+    </svg></div>
+    <figcaption>구조는 1강 그림과 같습니다. Ingress가 WEB 자리, Service가 LB 자리, Pod가 WAS 자리에 있습니다. 차이는 Pod가 죽고 새로 뜨며 IP가 계속 바뀐다는 것, 그리고 readiness 검사를 통과한 Pod에만 요청이 간다는 것(분홍 Pod 제외)입니다.</figcaption>
+  </figure>
+
+  <h3>기존 개념과 대응</h3>
+  <div class="tw"><table class="map"><thead><tr><th>기존 WEB/WAS 운영</th><th>쿠버네티스</th></tr></thead><tbody>
+    <tr><td>WEB 서버의 리버스 프록시 규칙</td><td><b>Ingress</b> / Gateway API (Ingress 컨트롤러가 실제 Nginx·Envoy 등)</td></tr>
+    <tr><td>upstream·worker 목록, L4</td><td><b>Service</b> (살아 있고 Ready인 Pod 목록을 자동 유지)</td></tr>
+    <tr><td>WAS 인스턴스 하나</td><td><b>Pod</b> (보통 컨테이너 하나)</td></tr>
+    <tr><td>WAS 대수, 배포 버전</td><td><b>Deployment</b>의 replicas, image</td></tr>
+    <tr><td>9강 롤링 배포 스크립트</td><td><code>strategy: RollingUpdate</code> (maxSurge / maxUnavailable)</td></tr>
+    <tr><td>LB 헬스체크</td><td><b>readinessProbe</b> (안 되면 트래픽 제외), <b>livenessProbe</b> (안 되면 재시작)</td></tr>
+    <tr><td>setenv.sh, 설정 파일, DB 비밀번호</td><td><b>ConfigMap</b>, <b>Secret</b></td></tr>
+    <tr><td>피크 전에 WAS 증설</td><td><b>HPA</b> (CPU·지표 기준 자동 증감)</td></tr>
+    <tr><td>-Xmx와 서버 메모리 배분</td><td>resources의 <b>requests</b>(예약)와 <b>limits</b>(상한)</td></tr>
+    <tr><td>세션 sticky·복제</td><td>외부 세션 저장소(5강 ③)가 사실상 기본</td></tr>
+  </tbody></table></div>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>선언형</b>: “이렇게 해라”가 아니라 “이런 상태여야 한다”를 YAML로 적고 <code>kubectl apply</code>합니다. 컨트롤러가 실제 상태를 계속 그쪽으로 맞춥니다.</li>
+    <li><b>세 가지 probe</b>: startupProbe(기동 완료까지 다른 검사를 미룸, 기동 느린 WAS에 필수), readinessProbe(트래픽을 받아도 되나), livenessProbe(죽은 것과 다름없나, 실패 시 재시작).</li>
+    <li><b>롤링 업데이트</b>: <code>maxUnavailable: 0</code>, <code>maxSurge: 1</code>이면 새 Pod 하나를 먼저 띄워 Ready가 된 뒤에 옛 Pod 하나를 내립니다. 9강의 ①~④를 자동으로 하는 셈입니다. <code>kubectl rollout undo</code>가 롤백입니다.</li>
+    <li><b>종료 순서</b>: Pod를 내릴 때 Service 목록에서 빠지는 것과 SIGTERM이 거의 동시에 일어납니다. 그래서 <code>preStop</code>에 몇 초 sleep을 넣어 드레인 시간을 벌고, <code>terminationGracePeriodSeconds</code> 안에 처리 중 요청을 마치게 합니다.</li>
+    <li><b>Ingress의 변화</b>: 쿠버네티스 커뮤니티의 ingress-nginx 컨트롤러는 2026년 3월로 유지보수 종료가 공식 발표됐고, 표준은 <b>Gateway API</b>로 옮겨 가고 있습니다. 새로 구성한다면 Gateway API 지원 컨트롤러를 먼저 검토하세요.</li>
+    <li><b>국내 현장</b>: 공공·금융도 클라우드 네이티브 전환 사업으로 쿠버네티스 기반 플랫폼(오픈시프트, 국산 PaaS 등)이 늘고 있고, JEUS·WebtoB도 컨테이너 이미지를 제공합니다. 한동안은 기존 VM 구성과 쿠버네티스가 공존하므로 두 세계를 다 아는 운영자가 귀합니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Deployment — WAS 4대, 롤링, probe, 메모리</div><pre>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+spec:
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: shop }
+  template:
+    metadata:
+      labels: { app: shop }
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: shop
+        image: registry.example.com/shop:1.4.2
+        ports: [{ containerPort: 8080 }]
+        env:
+        - name: JAVA_TOOL_OPTIONS
+          value: "-XX:MaxRAMPercentage=75"
+        envFrom:
+        - configMapRef: { name: shop-config }
+        - secretRef:    { name: shop-db }
+        resources:
+          requests: { cpu: "500m", memory: "2Gi" }
+          limits:   { memory: "2Gi" }
+        startupProbe:
+          httpGet: { path: /health, port: 8080 }
+          periodSeconds: 5
+          failureThreshold: 36          # 최대 3분까지 기동 기다림
+        readinessProbe:
+          httpGet: { path: /health/ready, port: 8080 }
+          periodSeconds: 5
+        livenessProbe:
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 10
+          failureThreshold: 6           # GC 몇 초에 죽이지 않게 넉넉히
+        lifecycle:
+          preStop:
+            exec: { command: ["sleep", "10"] }   # Service에서 빠질 시간</pre></div>
+  <div class="code"><div class="cap">자주 쓰는 kubectl</div><pre>kubectl get pods -o wide                          # 상태, 재시작 횟수, 노드
+kubectl describe pod shop-7f9c-d                  # Events: probe 실패, OOMKilled, 스케줄 실패 이유
+kubectl logs shop-7f9c-d --previous               # 죽기 직전 컨테이너의 로그
+kubectl exec shop-7f9c-a -- jcmd 1 Thread.print   # 8강 스레드 덤프
+kubectl top pods                                  # CPU·메모리 사용량 (metrics-server 필요)
+kubectl rollout status deploy/shop                # 배포 진행 상황
+kubectl rollout undo deploy/shop                  # 직전 버전으로 롤백
+kubectl get endpoints shop                        # Service가 지금 보내는 Pod IP 목록</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>WAS를 처음 쿠버네티스에 올릴 때 가장 흔한 사고는 <b>livenessProbe가 너무 예민한 것</b>입니다. Full GC로 3초 멈춘 사이 검사에 실패해 재시작되고, 재시작 직후 몰린 트래픽 때문에 다른 Pod도 줄줄이 재시작됩니다. liveness는 넉넉하게, 기동은 startupProbe로 따로 기다리게 하세요. 그리고 재시작으로 증거가 사라지기 전에 <code>logs --previous</code>부터 보세요.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>상태·증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td><code>CrashLoopBackOff</code></td><td>기동 실패 반복(설정 오류, DB 접속 실패, probe 실패)</td><td><code>logs --previous</code>, <code>describe</code>의 Events</td></tr>
+    <tr><td><code>OOMKilled</code></td><td>limits 초과(힙 비율 과다, 힙 밖 사용)</td><td>MaxRAMPercentage, limits, 3강 힙 밖 몫</td></tr>
+    <tr><td>Ingress에서 503</td><td>Ready인 Pod가 없음(readiness 실패)</td><td><code>get endpoints</code>가 비었는지, readiness 경로</td></tr>
+    <tr><td><code>ImagePullBackOff</code></td><td>이미지 이름·태그 오타, 레지스트리 인증</td><td>image 값, imagePullSecrets</td></tr>
+    <tr><td><code>Pending</code></td><td>requests를 받아 줄 노드 자원 없음</td><td><code>describe</code>의 Insufficient cpu/memory</td></tr>
+    <tr><td>배포 때마다 일부 요청 실패</td><td>preStop 없음, graceful 미설정</td><td>preStop sleep, terminationGracePeriodSeconds</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 12강 ============ -->
+<article id="l12" data-num="12" data-part="4부 · 현대화" data-short="자동화: Ansible·CI/CD" data-desc="반복 작업을 코드로, 배포를 파이프라인으로">
+  <p class="part">4부 · 현대화</p>
+  <h2><span class="num">12</span>자동화: Ansible, IaC, CI/CD</h2>
+  <p class="lede">서버 10대에 같은 설정을 손으로 넣으면 한 대는 꼭 틀립니다. 자동화의 목적은 빠르게 하는 것보다 <b>매번 똑같이 하는 것</b>입니다. Ansible은 서버 작업을, Terraform은 인프라 생성을, CI/CD는 빌드에서 배포까지의 흐름을 코드로 고정합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="코드 푸시에서 빌드, 산출물, 배포, 운영 환경까지의 CI/CD 흐름과 Ansible 제어 서버가 SSH로 서버 네 대를 관리하는 구조">
+      <rect x="20" y="20" width="175" height="62" rx="8" class="n"/><text x="107" y="47" class="c bd">코드 push</text><text x="107" y="68" class="c sm">GitHub · GitLab</text>
+      <rect x="215" y="20" width="175" height="62" rx="8" class="n"/><text x="302" y="47" class="c bd">빌드 · 테스트</text><text x="302" y="68" class="c sm">Jenkins · Actions</text>
+      <rect x="410" y="20" width="175" height="62" rx="8" class="n"/><text x="497" y="47" class="c bd">산출물</text><text x="497" y="68" class="c sm">WAR · 이미지 1.4.2</text>
+      <rect x="605" y="20" width="175" height="62" rx="8" class="ne"/><text x="692" y="47" class="c bd w">배포</text><text x="692" y="68" class="c w" style="font-size:11.5px">Ansible · Argo CD</text>
+      <rect x="800" y="20" width="180" height="62" rx="8" class="n"/><text x="890" y="47" class="c bd">운영 환경</text><text x="890" y="68" class="c sm">서버 · 클러스터</text>
+      <path d="M195 51H213" class="l"/><path d="M390 51H408" class="l"/><path d="M585 51H603" class="l"/><path d="M780 51H798" class="l"/>
+      <text x="20" y="112" class="sm">CI: 합칠 때마다 빌드·테스트    CD: 같은 산출물을 같은 절차로 배포</text>
+
+      <rect x="20" y="140" width="250" height="170" rx="10" class="ne"/>
+      <text x="38" y="168" class="bd w">Ansible 제어 서버</text>
+      <text x="38" y="200" class="w" style="font-size:12.5px">inventory  대상 서버 목록</text>
+      <text x="38" y="226" class="w" style="font-size:12.5px">playbook  작업 순서</text>
+      <text x="38" y="252" class="w" style="font-size:12.5px">role  재사용 작업 묶음</text>
+      <text x="38" y="278" class="w" style="font-size:12.5px">vault  암호화한 비밀번호</text>
+      <text x="355" y="150" class="c sm">SSH, 에이전트 설치 없음</text>
+      <path d="M270 225L428 176" class="l"/><path d="M270 225L428 214" class="l"/><path d="M270 225L428 252" class="l"/><path d="M270 225L428 290" class="l"/>
+      <rect x="430" y="160" width="170" height="32" rx="6" class="n"/><text x="515" y="181" class="c mo">web1</text>
+      <rect x="430" y="198" width="170" height="32" rx="6" class="n"/><text x="515" y="219" class="c mo">web2</text>
+      <rect x="430" y="236" width="170" height="32" rx="6" class="n"/><text x="515" y="257" class="c mo">was1</text>
+      <rect x="430" y="274" width="170" height="32" rx="6" class="n"/><text x="515" y="295" class="c mo">was2</text>
+
+      <rect x="640" y="140" width="340" height="170" rx="10" class="zn"/>
+      <text x="658" y="168" class="bd">멱등성: 몇 번 돌려도 결과가 같다</text>
+      <text x="658" y="202" class="mo">1회차  ok=8  changed=3</text>
+      <text x="658" y="230" class="mo">2회차  ok=8  changed=0</text>
+      <text x="658" y="262" class="sm">changed=0 = 이미 원하는 상태라 아무것도 안 바꿈</text>
+      <text x="658" y="288" class="sm hot">shell 명령을 남발하면 이 성질이 깨진다</text>
+    </svg></div>
+    <figcaption>위는 코드가 운영에 닿기까지의 길이고, 아래는 그 길의 “배포” 칸을 Ansible이 맡는 모습입니다. 쿠버네티스 환경에서는 그 칸을 Argo CD 같은 GitOps 도구가 맡아, Git에 적힌 YAML과 클러스터 상태를 계속 맞춥니다.</figcaption>
+  </figure>
+
+  <h3>기존 개념과 대응</h3>
+  <div class="tw"><table class="map"><thead><tr><th>손으로 하던 일</th><th>자동화 도구</th></tr></thead><tbody>
+    <tr><td>서버마다 접속해 설정 수정, 패키지 설치</td><td><b>Ansible</b> playbook (서버 구성 관리)</td></tr>
+    <tr><td>VM·네트워크·LB를 콘솔에서 생성</td><td><b>Terraform</b> 등 IaC (인프라를 코드로)</td></tr>
+    <tr><td>개발자가 준 WAR를 받아 수동 배포</td><td><b>CI/CD 파이프라인</b> (Jenkins, GitHub Actions, GitLab CI)</td></tr>
+    <tr><td>9강 롤링 배포 체크리스트</td><td>playbook의 <code>serial: 1</code> + LB 제외·복귀 작업</td></tr>
+    <tr><td>작업 계획서, 변경 이력 엑셀</td><td>Git 커밋과 PR 리뷰 (누가, 언제, 무엇을)</td></tr>
+    <tr><td>kubectl apply를 손으로</td><td><b>GitOps</b> (Argo CD, Flux): Git이 곧 원하는 상태</td></tr>
+  </tbody></table></div>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>Ansible 구조</b>: 제어 서버에서 SSH로 대상 서버에 접속해 모듈을 실행합니다. 대상에 에이전트를 깔지 않아 폐쇄망·보안 심의가 까다로운 국내 환경에서 특히 많이 씁니다.</li>
+    <li><b>멱등성</b>: <code>copy</code>, <code>template</code>, <code>lineinfile</code>, <code>service</code> 같은 모듈은 “이미 그 상태면 아무것도 안 함”을 보장합니다. <code>shell</code>로 <code>echo &gt;&gt;</code>를 하면 돌릴 때마다 줄이 늘어납니다.</li>
+    <li><b>template</b>: server.xml, nginx.conf를 Jinja2 템플릿으로 두고 서버별 값(jvmRoute, IP, 힙 크기)만 변수로 넣습니다. 서버마다 미묘하게 다른 설정 파일이 사라집니다.</li>
+    <li><b>안전장치</b>: <code>--check --diff</code>(바꾸지 않고 무엇이 바뀔지만 보기), <code>--limit was1</code>(한 대만), <code>serial: 1</code>(한 대씩 순서대로), <code>ansible-vault</code>(비밀번호 암호화).</li>
+    <li><b>CI/CD</b>: 빌드는 한 번만, 그 산출물(같은 WAR, 같은 이미지 태그)을 검증·운영에 차례로 올립니다. 운영에서 다시 빌드하지 않습니다.</li>
+    <li><b>IaC</b>: Terraform은 “VM 2대, LB 1개, 방화벽 규칙”을 코드로 만들고, Ansible은 그 위의 OS·미들웨어를 맞춥니다. 역할이 다릅니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">inventory.ini</div><pre>[web]
+web1 ansible_host=10.0.0.11
+web2 ansible_host=10.0.0.12
+
+[was]
+was1 ansible_host=10.0.1.11 jvm_route=was1
+was2 ansible_host=10.0.1.12 jvm_route=was2
+
+[was:vars]
+ansible_user=tomcat
+heap_size=4g</pre></div>
+  <div class="code"><div class="cap">deploy-was.yml — 9강 롤링 배포를 코드로</div><pre>- hosts: was
+  serial: 1                                  # 한 대씩
+  tasks:
+    - name: LB에서 제외 (nginx upstream 에 down 표시)
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['web'] }}"
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/conf.d/upstream.conf
+        regexp: '^\s*server {{ ansible_host }}:8080'
+        line: '    server {{ ansible_host }}:8080 down;'
+      notify: reload nginx
+
+    - ansible.builtin.meta: flush_handlers
+    - ansible.builtin.pause: { seconds: 30 }     # 드레인
+
+    - name: server.xml 배포 (jvmRoute 등 서버별 값)
+      ansible.builtin.template: { src: server.xml.j2, dest: /app/tomcat/conf/server.xml }
+
+    - name: WAR 교체
+      ansible.builtin.copy: { src: "dist/app-{{ version }}.war", dest: /app/tomcat/webapps/app.war }
+
+    - name: 재기동
+      ansible.builtin.systemd: { name: tomcat, state: restarted }
+
+    - name: 헬스체크 통과까지 대기
+      ansible.builtin.uri: { url: "http://{{ ansible_host }}:8080/health", status_code: 200 }
+      register: hc
+      until: hc.status == 200
+      retries: 60
+      delay: 5
+
+    - name: LB에 복귀
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['web'] }}"
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/conf.d/upstream.conf
+        regexp: '^\s*server {{ ansible_host }}:8080'
+        line: '    server {{ ansible_host }}:8080;'
+      notify: reload nginx
+
+  handlers:
+    - name: reload nginx
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['web'] }}"
+      ansible.builtin.shell: nginx -t &amp;&amp; nginx -s reload</pre></div>
+  <div class="code"><div class="cap">실행</div><pre>ansible-playbook -i inventory.ini deploy-was.yml -e version=1.4.2 --check --diff   # 미리보기
+ansible-playbook -i inventory.ini deploy-was.yml -e version=1.4.2 --limit was1      # 한 대만 먼저
+ansible-playbook -i inventory.ini deploy-was.yml -e version=1.4.2                   # 전체</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>자동화를 들이고 나서 누군가 서버에 직접 들어가 설정을 고치면, 다음 playbook 실행 때 그 수정이 조용히 덮어써집니다(드리프트). 자동화를 시작했다면 <b>“수정은 코드에서만”</b>을 팀 규칙으로 정하세요. 처음부터 다 자동화하려 하지 말고, 매주 반복하는 작업 하나(로그 정리, 인증서 배포)부터 시작하는 게 오래갑니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>돌릴 때마다 설정이 계속 바뀜</td><td>shell·command로 쓴 비멱등 작업</td><td>전용 모듈로 교체, <code>changed_when</code></td></tr>
+    <tr><td>엉뚱한 서버에 배포됨</td><td>운영·검증 inventory 혼동</td><td>환경별 inventory 분리, <code>--limit</code>, <code>--check</code> 먼저</td></tr>
+    <tr><td>Git에 DB 비밀번호가 올라감</td><td>평문 변수 파일</td><td><code>ansible-vault</code>, 비밀 관리 도구, 이력에서 제거 후 비밀번호 교체</td></tr>
+    <tr><td>손으로 고친 설정이 사라짐</td><td>드리프트</td><td>수정은 코드로만, 정기 <code>--check</code>로 차이 감지</td></tr>
+    <tr><td>파이프라인은 성공인데 운영이 이상</td><td>운영에서 재빌드, 환경별 다른 산출물</td><td>산출물 버전·다이제스트 일치 여부</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 13강 ============ -->
+<article id="l13" data-num="13" data-part="5부 · 관측" data-short="모니터링과 APM" data-desc="무엇을 지켜볼지, APM이 요청 하나를 따라가는 방법">
+  <p class="part">5부 · 관측</p>
+  <h2><span class="num">13</span>모니터링과 APM</h2>
+  <p class="lede">CPU와 메모리 그래프만으로는 “왜 느린가”를 알 수 없습니다. APM은 WAS 안에 에이전트를 심어 <b>요청 하나하나가 어느 메서드, 어느 SQL, 어느 외부 호출에서 시간을 썼는지</b> 기록합니다. 8강에서 덤프로 손수 찾던 것을 상시로, 자동으로 보여 주는 도구입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 350" role="img" aria-label="WAS 안의 APM 에이전트가 수집 서버로 데이터를 보내 실시간 지표, 액티브 서비스, 트랜잭션 추적 화면을 만든다. 아래는 메트릭, 로그, 트레이스 세 요소">
+      <rect x="20" y="30" width="250" height="150" rx="10" class="n"/>
+      <text x="36" y="56" class="bd">WAS (JVM)</text>
+      <text x="145" y="84" class="c sm">메서드 · SQL · 외부 호출 시간 측정</text>
+      <rect x="40" y="100" width="210" height="58" rx="8" class="ne"/>
+      <text x="145" y="126" class="c bd w">APM 에이전트</text>
+      <text x="145" y="146" class="c w mo" style="font-size:11.5px">-javaagent:…</text>
+      <path d="M270 105H338" class="lg"/><text x="304" y="95" class="c sm">전송</text>
+      <rect x="340" y="75" width="160" height="60" rx="8" class="n"/><text x="420" y="102" class="c bd">수집 서버</text><text x="420" y="122" class="c sm">저장 · 집계</text>
+      <path d="M500 95L568 52" class="l"/><path d="M500 105H568" class="l"/><path d="M500 115L568 158" class="l"/>
+      <rect x="570" y="30" width="200" height="44" rx="7" class="n"/><text x="670" y="57" class="c">TPS · 응답시간 · 에러율</text>
+      <rect x="570" y="83" width="200" height="44" rx="7" class="zp"/><text x="670" y="110" class="c">액티브 서비스</text>
+      <rect x="570" y="136" width="200" height="44" rx="7" class="n"/><text x="670" y="163" class="c">트랜잭션 추적 (콜 트리)</text>
+
+      <text x="800" y="24" class="sm">응답시간 분포 (X-View · XLog)</text>
+      <path d="M800 36V180H985" class="l" style="marker-end:none"/>
+      <g class="ne">
+        <circle cx="812" cy="168" r="2.6"/><circle cx="820" cy="172" r="2.6"/><circle cx="829" cy="165" r="2.6"/><circle cx="838" cy="170" r="2.6"/><circle cx="846" cy="161" r="2.6"/><circle cx="853" cy="171" r="2.6"/><circle cx="861" cy="166" r="2.6"/><circle cx="869" cy="160" r="2.6"/><circle cx="877" cy="172" r="2.6"/><circle cx="885" cy="167" r="2.6"/><circle cx="893" cy="163" r="2.6"/><circle cx="912" cy="170" r="2.6"/><circle cx="920" cy="164" r="2.6"/><circle cx="928" cy="171" r="2.6"/><circle cx="936" cy="166" r="2.6"/><circle cx="944" cy="158" r="2.6"/><circle cx="952" cy="169" r="2.6"/><circle cx="960" cy="165" r="2.6"/><circle cx="968" cy="171" r="2.6"/><circle cx="976" cy="162" r="2.6"/><circle cx="832" cy="150" r="2.6"/><circle cx="958" cy="148" r="2.6"/>
+      </g>
+      <g class="hb">
+        <circle cx="902" cy="152" r="2.8"/><circle cx="903" cy="138" r="2.8"/><circle cx="901" cy="124" r="2.8"/><circle cx="903" cy="110" r="2.8"/><circle cx="902" cy="96" r="2.8"/><circle cx="901" cy="82" r="2.8"/>
+        <circle cx="826" cy="50" r="2.8"/><circle cx="851" cy="50" r="2.8"/><circle cx="874" cy="50" r="2.8"/><circle cx="931" cy="50" r="2.8"/><circle cx="963" cy="50" r="2.8"/>
+      </g>
+
+      <text x="20" y="226" class="bd">관측성의 세 요소</text>
+      <rect x="20" y="240" width="300" height="96" rx="10" class="zg"/>
+      <text x="36" y="266" class="bd">메트릭</text><text x="36" y="290" class="sm">숫자의 시계열: TPS, 힙, 스레드, CPU</text><text x="36" y="314" class="sm mo">Prometheus · Grafana</text>
+      <rect x="350" y="240" width="300" height="96" rx="10" class="zg"/>
+      <text x="366" y="266" class="bd">로그</text><text x="366" y="290" class="sm">무슨 일이 있었나: 에러, 접속 기록</text><text x="366" y="314" class="sm mo">ELK · Loki</text>
+      <rect x="680" y="240" width="300" height="96" rx="10" class="zg"/>
+      <text x="696" y="266" class="bd">트레이스</text><text x="696" y="290" class="sm">요청 하나가 지나간 길과 구간별 시간</text><text x="696" y="314" class="sm mo">APM · OpenTelemetry</text>
+    </svg></div>
+    <figcaption>오른쪽 위 점 하나가 요청 한 건입니다(가로 시간, 세로 응답시간). 세로로 선 빨간 줄은 그 순간 요청이 한꺼번에 느려졌다는 뜻이라 GC나 락을, 위쪽 가로 줄은 같은 시간에 딱 걸린 요청들이라 타임아웃 설정값을 의심합니다. 아래 세 요소 중 하나만으로는 원인까지 가기 어렵고, 같은 요청 ID로 셋을 오갈 수 있어야 합니다.</figcaption>
+  </figure>
+
+  <h3>무엇을 지켜보나</h3>
+  <div class="tw"><table><thead><tr><th>층</th><th>핵심 지표</th><th>이상 신호</th></tr></thead><tbody>
+    <tr><td>사용자·서비스</td><td>TPS, 평균·p95 응답시간, 에러율</td><td>p95만 튐 = 일부 요청만 느림</td></tr>
+    <tr><td>WAS</td><td><b>액티브 서비스</b>, busy 스레드, 힙·GC 시간</td><td>액티브 서비스가 쌓이는데 TPS는 떨어짐 = 뒤에서 막힘</td></tr>
+    <tr><td>커넥션 풀</td><td>active / idle / 대기 수</td><td>대기 수가 0이 아니면 풀 부족(4강)</td></tr>
+    <tr><td>외부 의존</td><td>SQL·외부 API 구간별 시간</td><td>특정 SQL만 길어짐</td></tr>
+    <tr><td>OS</td><td>CPU, 메모리, 디스크, 네트워크</td><td>디스크 증가 추세(6강)</td></tr>
+  </tbody></table></div>
+  <p>구글 SRE의 <b>네 가지 골든 시그널</b>(지연, 트래픽, 에러, 포화도)로 정리해도 같습니다. 알림은 이 네 가지에 먼저 걸고, CPU 같은 원인 지표는 분석용으로 둡니다.</p>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>액티브 서비스</b>: 지금 이 순간 처리 중인 요청 수. 국내 APM 화면의 중심 지표입니다. TPS가 그대로인데 액티브 서비스가 계단처럼 쌓이면 어딘가에서 요청이 빠져나가지 못하는 것이고, 그때 바로 액티브 서비스 목록에서 “어떤 요청이 어느 SQL에서 몇 초째인지”를 봅니다.</li>
+    <li><b>에이전트 방식</b>: JVM 기동 옵션 <code>-javaagent</code>로 붙어 클래스가 로드될 때 바이트코드에 측정 코드를 끼워 넣습니다. 앱 코드를 고치지 않습니다. 대신 오버헤드(보통 수 %)와 WAS·JDK 버전 호환을 확인해야 합니다.</li>
+    <li><b>분산 추적</b>: 요청이 WAS A → WAS B → 외부 API로 넘어갈 때 추적 ID를 헤더에 실어 보내 한 화면에 잇습니다. 마이크로서비스·쿠버네티스 환경에서 필수입니다.</li>
+    <li><b>국내 제품</b>: 제니퍼(상용, 공공·금융에 많음, X-View), 와탭(상용, SaaS), 스카우터(LG CNS 오픈소스, XLog), 핀포인트(네이버 오픈소스, 분산 추적에 강함).</li>
+    <li><b>글로벌·표준</b>: Datadog, Dynatrace, New Relic, Elastic APM. 그리고 특정 제품에 묶이지 않는 표준 <b>OpenTelemetry</b>가 사실상 공통 언어가 됐습니다. 수집은 OpenTelemetry로, 저장·화면은 원하는 제품으로 고르는 구성이 늘고 있습니다.</li>
+    <li><b>메트릭 스택</b>: Prometheus가 주기적으로 지표를 긁어 가고(pull), Grafana로 그리며, Alertmanager가 알림을 보냅니다. 쿠버네티스에서는 거의 기본입니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">APM 에이전트 붙이기 (setenv.sh, 제품별 하나만)</div><pre># 스카우터
+CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/scouter/agent.java/scouter.agent.jar \
+  -Dscouter.config=/app/scouter/agent.java/conf/scouter.conf -Dobj_name=was1"
+# 핀포인트
+CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/pinpoint/pinpoint-bootstrap.jar \
+  -Dpinpoint.agentId=was1 -Dpinpoint.applicationName=shop"
+# OpenTelemetry (수집기 주소는 환경 변수로)
+export OTEL_SERVICE_NAME=shop
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+CATALINA_OPTS="$CATALINA_OPTS -javaagent:/app/otel/opentelemetry-javaagent.jar"</pre></div>
+  <div class="code"><div class="cap">Prometheus 알림 규칙 — 5분간 에러율 5% 초과 (Spring Boot Micrometer 지표)</div><pre>groups:
+- name: was
+  rules:
+  - alert: WasHighErrorRate
+    expr: |
+      sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+        / sum(rate(http_server_requests_seconds_count[5m])) &gt; 0.05
+    for: 5m
+    labels: { severity: critical }
+    annotations:
+      summary: "5xx 비율 {{ $value | humanizePercentage }}"
+  - alert: ConnectionPoolWaiting
+    expr: max(hikaricp_connections_pending) &gt; 0
+    for: 2m
+    labels: { severity: warning }</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>모니터링 도입의 흔한 실패는 <b>알림이 너무 많은 것</b>입니다. 하루 수백 건 울리면 사람은 결국 다 무시하고, 진짜 장애도 놓칩니다. 알림 하나마다 “이게 울리면 누가 무엇을 하나”를 적어 보고, 할 일이 없는 알림은 대시보드로 내리세요. 그리고 APM 에이전트는 운영에 넣기 전에 검증 환경에서 버전 호환과 오버헤드를 꼭 확인하세요.</p>
+  </div>
+
+  <h3>화면에서 보이는 패턴</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>보이는 것</th><th>의미</th><th>다음 확인</th></tr></thead><tbody>
+    <tr><td>액티브 서비스 계단식 증가, TPS 하락</td><td>뒤쪽(DB·외부)에서 막힘</td><td>액티브 목록의 SQL·외부 호출 구간, 풀 대기</td></tr>
+    <tr><td>응답시간 분포에 세로 줄</td><td>그 순간 전체 정지(GC, 락)</td><td>GC 로그 pause, 그 시각 스레드 덤프</td></tr>
+    <tr><td>분포 위쪽 가로 줄</td><td>같은 시간에 끊기는 요청들</td><td>타임아웃 설정값과 일치하는지</td></tr>
+    <tr><td>한 WAS만 응답시간 높음</td><td>그 인스턴스 문제(힙, 디스크, 노드)</td><td>인스턴스별 비교, LB에서 제외 후 분석</td></tr>
+    <tr><td>에러율만 오르고 응답시간 정상</td><td>빠르게 실패하는 요청</td><td>에러 트랜잭션의 예외 메시지, 최근 배포</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 14강 ============ -->
+<article id="l14" data-num="14" data-part="5부 · 관측" data-short="AIOps" data-desc="임계치 알림에서 이상 탐지, 원인 추정, 자동 조치까지">
+  <p class="part">5부 · 관측</p>
+  <h2><span class="num">14</span>AIOps: 모니터링의 다음 단계</h2>
+  <p class="lede">AIOps는 모니터링 데이터(메트릭·로그·트레이스·이벤트)에 머신러닝과 자동화를 얹어 <b>감지 → 묶기 → 원인 추정 → 조치</b>를 빠르게 하는 흐름입니다. 마법이 아니라 계단입니다. 그리고 각 계단은 앞 강의에서 운영자가 손으로 하던 일을 하나씩 넘겨받습니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 340" role="img" aria-label="AIOps 성숙도 다섯 계단: 고정 임계치 알림, 이상 탐지, 상관 분석, 원인 추정, 자동 조치">
+      <text x="20" y="34" class="bd">운영 자동화의 계단</text>
+      <text x="20" y="56" class="sm">위로 갈수록 기계가 찾고 묶고 제안하며, 사람은 판단과 승인에 집중한다</text>
+      <rect x="10"  y="250" width="190" height="80"  rx="8" class="n"/>
+      <rect x="206" y="205" width="190" height="125" rx="8" class="zg"/>
+      <rect x="402" y="160" width="190" height="170" rx="8" class="zg"/>
+      <rect x="598" y="115" width="190" height="215" rx="8" class="ne"/>
+      <rect x="794" y="70"  width="190" height="260" rx="8" class="ne"/>
+      <text x="22"  y="274" class="bd">① 임계치 알림</text><text x="22"  y="296" class="sm">CPU &gt; 90% 같은 고정 룰</text><text x="22"  y="316" class="sm mo">Zabbix · Nagios</text>
+      <text x="218" y="229" class="bd">② 이상 탐지</text><text x="218" y="251" class="sm">평소 패턴을 학습해 이탈 감지</text><text x="218" y="271" class="sm mo">동적 베이스라인</text>
+      <text x="414" y="184" class="bd">③ 상관 분석</text><text x="414" y="206" class="sm">알림 100개 → 사건 1개로 묶기</text><text x="414" y="226" class="sm mo">노이즈 제거</text>
+      <text x="610" y="139" class="bd w">④ 원인 추정</text><text x="610" y="161" class="w" style="font-size:11.5px">트레이스·의존 관계로 범인 지목</text><text x="610" y="181" class="w mo" style="font-size:11.5px">RCA</text>
+      <text x="806" y="94"  class="bd w">⑤ 자동 조치</text><text x="806" y="116" class="w" style="font-size:11.5px">런북 실행, LLM 에이전트</text><text x="806" y="136" class="w mo" style="font-size:11.5px">사람 승인 게이트</text>
+      <text x="105" y="236" class="c sm hot">많은 현장의 출발점</text>
+      <path d="M105 241V248" class="lh"/>
+      <text x="300" y="316" class="c sm">← 3강·13강</text>
+      <text x="497" y="316" class="c sm">← 6강 로그</text>
+      <text x="693" y="316" class="c sm w">← 8강 덤프 분석</text>
+      <text x="889" y="316" class="c sm w">← 9·12강 런북</text>
+    </svg></div>
+    <figcaption>각 계단 아래에 적은 강의가 그 계단이 대신하는 사람의 일입니다. 자동 조치(⑤)는 앞 계단이 믿을 만해야 의미가 있습니다. 알림이 엉터리인 상태에서 자동 재기동을 붙이면 장애를 더 빨리, 더 넓게 만들 뿐입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>이상 탐지</b>: “응답시간 3초 초과” 대신 “평소 이 요일 이 시간대보다 많이 높다”로 판단합니다. 월요일 아침 피크나 월말 배치처럼 원래 높은 때 울리지 않고, 평소엔 낮던 새벽에 조금 오른 것을 잡습니다.</li>
+    <li><b>상관 분석</b>: DB 하나가 느려지면 WAS 10대의 응답시간, 풀 대기, WEB 504 알림이 한꺼번에 울립니다. 시간·토폴로지(무엇이 무엇을 부르나)·변경 이력으로 이걸 사건 하나로 묶습니다.</li>
+    <li><b>원인 추정(RCA)</b>: 분산 추적(13강)과 의존 관계를 따라 가장 먼저, 가장 깊은 곳에서 시작된 이상을 찾습니다. “직전 배포”, “설정 변경”을 후보로 함께 제시하는 게 실무에서 가장 쓸모 있습니다.</li>
+    <li><b>자동 조치</b>: 검증된 런북만 자동화합니다. 예: 디스크 90% → 오래된 로그 압축, 특정 WAS만 응답 지연 → 덤프 수집 후 LB 제외·재기동. 횟수 제한, 실패 시 중단, 사람에게 보고가 반드시 붙습니다.</li>
+    <li><b>LLM 기반 운영 에이전트</b>: 최근 흐름은 생성형 AI가 알림·로그·트레이스를 읽고 “무슨 일이 있었고 무엇을 해 보면 되는지”를 자연어로 요약·제안하는 것입니다. Datadog, Dynatrace, PagerDuty, Splunk 등 주요 제품이 이런 기능을 넣고 있습니다. 다만 실행 권한은 단계적으로, 승인 절차를 둔 채 주는 것이 원칙입니다.</li>
+    <li><b>운영자의 역할 변화</b>: 화면을 지켜보는 사람에서 <b>좋은 데이터와 좋은 런북을 만드는 사람</b>으로 바뀝니다. 로그 형식 통일, 추적 ID, 태그 규칙, 장애 기록 같은 기본기가 AIOps 품질을 그대로 결정합니다.</li>
+  </ul>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">가벼운 이상 탐지 — 지난주 같은 시간 대비 1.5배 (PromQL)</div><pre>(
+  sum(rate(http_server_requests_seconds_sum[10m])) / sum(rate(http_server_requests_seconds_count[10m]))
+)
+&gt; 1.5 *
+(
+  sum(rate(http_server_requests_seconds_sum[10m] offset 1w)) / sum(rate(http_server_requests_seconds_count[10m] offset 1w))
+)</pre></div>
+  <div class="code"><div class="cap">안전장치를 갖춘 자동 조치 런북 (의사 코드)</div><pre># 트리거: 특정 WAS 하나만 p95 응답시간 이상 + 액티브 서비스 누적
+1. 같은 런북이 최근 1시간 안에 돌았으면 중단하고 사람 호출     # 횟수 제한
+2. 증거 수집: 스레드 덤프 3회, jstat, 최근 로그                 # 8강, 증거 먼저
+3. 대상 외 WAS가 2대 이상 정상인지 확인, 아니면 중단             # 전면 장애 방지
+4. LB에서 제외 → 드레인 → 재기동 → 헬스체크 → 복귀              # 9강, 12강 playbook 재사용
+5. 결과와 덤프 위치를 담당자에게 보고                             # 원인 분석은 사람이</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>AIOps 도입을 검토할 때는 제품 데모보다 <b>우리 데이터 상태</b>를 먼저 보세요. 서버마다 로그 형식이 다르고, 시각이 안 맞고, 장애 기록이 메신저에만 남아 있다면 어떤 AI도 제대로 배울 수 없습니다. 오늘 할 수 있는 AIOps 준비는 6강의 로그 포맷 정리, 13강의 추적 ID, 8강의 수집 스크립트입니다.</p>
+  </div>
+
+  <h3>흔한 함정</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>함정</th><th>왜 문제인가</th><th>대책</th></tr></thead><tbody>
+    <tr><td>자동 재기동부터 붙이기</td><td>원인 증거가 매번 사라지고 같은 장애가 반복</td><td>조치 전 덤프 수집을 런북 첫 줄에</td></tr>
+    <tr><td>학습 기간이 짧은 이상 탐지</td><td>월말·연말 같은 정상 패턴을 이상으로 오판</td><td>최소 몇 주치 데이터, 휴일·이벤트 달력 반영</td></tr>
+    <tr><td>알림 수만 줄이기</td><td>묶다가 진짜 사건을 숨김</td><td>묶인 알림의 원본을 항상 펼쳐 볼 수 있게</td></tr>
+    <tr><td>AI 제안을 그대로 실행</td><td>그럴듯하지만 틀린 원인과 조치</td><td>읽기 권한부터, 실행은 승인 후 단계적으로</td></tr>
+  </tbody></table></div>
+</article>
+
+<!-- ============ 학습 일정 ============ -->
+<article id="plan">
+  <h2>학습 일정</h2>
+  <p class="lede"><span class="draft">초안</span> 평일 하루 한 강(60~90분), 토요일은 직접 띄워 보고 고장 내 보는 실습입니다. 편한 대로 바꿔 쓰세요. 각 줄의 질문에 말로 답할 수 있으면 그 강의는 끝난 겁니다.</p>
+  <ol class="plan">
+    <li><div class="d">12/8<small>화</small></div><div><b>1강 WEB과 WAS</b><p>구조도를 안 보고 직접 그려 보기.</p><p class="q">정적 파일과 JSP 요청은 각각 어디서 처리되나? WebtoB와 JEUS는 누가 누구에게 접속하나?</p></div></li>
+    <li><div class="d">12/9<small>수</small></div><div><b>2강 HTTP와 포트</b><p>자주 쓰는 사이트 몇 곳에 <code>curl -v</code>로 헤더 읽어 보기.</p><p class="q">502와 504의 차이를 로그 한 줄로 설명할 수 있나?</p></div></li>
+    <li><div class="d">12/10<small>목</small></div><div><b>3강 JVM과 메모리</b><p>로컬 Java 프로세스에 <code>jstat -gcutil</code> 붙여 보기.</p><p class="q">-Xmx4g인 WAS가 OS에서 5GB로 보이는 이유는?</p></div></li>
+    <li><div class="d">12/11<small>금</small></div><div><b>4강 스레드와 커넥션 풀</b><p>초당 요청 × 응답시간으로 우리 서비스의 필요 스레드 수 어림해 보기.</p><p class="q">CPU는 한가한데 응답이 멈췄다. 무엇부터 의심하나?</p></div></li>
+    <li class="lab"><div class="d">12/12<small>토 · 실습 1</small></div><div><b>Nginx + Tomcat 2대 띄우고 고장 내기</b><p>10강의 docker-compose로 1강 구성을 만들고, Tomcat 하나를 멈춰 502를, 둘 다 멈춰 503을, <code>sleep</code> 넣은 JSP로 504를 직접 만들어 각각의 로그를 확인합니다.</p></div></li>
+    <li><div class="d">12/14<small>월</small></div><div><b>5강 세션과 클러스터링</b><p>실습 환경에 jvmRoute를 넣고 쿠키 꼬리 확인.</p><p class="q">sticky만 쓰는 구성에서 재기동하면 무슨 일이 생기나?</p></div></li>
+    <li><div class="d">12/15<small>화</small></div><div><b>6강 로그</b><p>Nginx 로그 포맷에 rt·urt 넣고 느린 요청 뽑아 보기.</p><p class="q">request_time과 upstream_response_time의 차이가 크다면?</p></div></li>
+    <li><div class="d">12/16<small>수</small></div><div><b>7강 SSL/TLS</b><p>몇 개 사이트에 <code>openssl s_client</code>로 체인과 만료일 보기.</p><p class="q">PC는 되는데 모바일만 인증서 오류가 나는 이유는?</p></div></li>
+    <li><div class="d">12/17<small>목</small></div><div><b>8강 장애 대응과 덤프</b><p>실습 Tomcat에서 스레드 덤프 3회 떠서 비교.</p><p class="q">덤프를 한 번이 아니라 세 번 뜨는 이유는?</p></div></li>
+    <li><div class="d">12/18<small>금</small></div><div><b>9강 배포와 무중단</b><p>실습 환경에서 손으로 롤링 배포 한 번.</p><p class="q">LB 제외 전에 WAS를 내리면 무엇이 보이나?</p></div></li>
+    <li class="lab"><div class="d">12/19<small>토 · 실습 2</small></div><div><b>장애 훈련</b><p>커넥션 풀을 작게 잡고 느린 쿼리를 흉내 내 풀 고갈을 만든 뒤, 덤프로 원인을 찾고 무중단으로 고친 버전을 배포합니다. 8강 수집 스크립트도 이때 만듭니다.</p></div></li>
+    <li><div class="d">12/21<small>월</small></div><div><b>10강 컨테이너</b><p>실습 Tomcat을 직접 쓴 Dockerfile 이미지로 바꾸기.</p><p class="q">종료 코드 137은 무슨 뜻인가?</p></div></li>
+    <li><div class="d">12/22<small>화</small></div><div><b>11강 쿠버네티스 (1)</b><p>kind나 minikube로 로컬 클러스터 만들고 Deployment·Service 올리기.</p><p class="q">Ingress, Service, Pod는 각각 1강 그림의 어디에 해당하나?</p></div></li>
+    <li><div class="d">12/23<small>수</small></div><div><b>11강 쿠버네티스 (2)</b><p>probe와 롤링 업데이트, <code>rollout undo</code> 해 보기.</p><p class="q">livenessProbe가 너무 예민하면 무슨 일이 생기나?</p></div></li>
+    <li><div class="d">12/24<small>목</small></div><div><b>12강 자동화</b><p>실습 1 구성을 Ansible playbook으로 다시 만들기.</p><p class="q">멱등성이 왜 중요한가? shell 모듈을 피해야 하는 이유는?</p></div></li>
+    <li class="lab"><div class="d">12/26<small>토 · 실습 3</small></div><div><b>파이프라인 한 줄 잇기</b><p>GitHub Actions로 이미지 빌드 → 로컬 클러스터 배포까지 연결합니다.</p></div></li>
+    <li><div class="d">12/28<small>월</small></div><div><b>13강 모니터링과 APM</b><p>Scouter나 Pinpoint를 실습 Tomcat에 붙여 액티브 서비스 보기.</p><p class="q">액티브 서비스가 쌓이는데 TPS는 떨어진다면?</p></div></li>
+    <li><div class="d">12/29<small>화</small></div><div><b>14강 AIOps</b><p>지금 우리 알림 중 “무시해도 되는 알림” 비율 세어 보기.</p><p class="q">자동 재기동을 넣기 전에 반드시 먼저 할 일은?</p></div></li>
+    <li><div class="d">12/30<small>수</small></div><div><b>정리: 나만의 운영 런북</b><p>14강에서 쓴 명령과 확인 순서를 우리 시스템 기준 한 장짜리 런북으로 정리합니다. 이게 나중에 인수인계 자료의 뼈대가 됩니다.</p></div></li>
+  </ol>
+</article>
+
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
