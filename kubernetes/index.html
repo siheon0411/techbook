@@ -1318,6 +1318,72 @@ kubeadm upgrade plan                                       # 올릴 수 있는 �
     <tr><td>업그레이드 후 네트워크 이상</td><td>CNI·애드온 버전 비호환</td><td>애드온 호환표, kube-system Pod 상태</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 15강 ============ -->
+<article id="k15" data-num="15" data-part="6부 · 클러스터 운영" data-short="장애 사례집" data-desc="상태별 진단 순서, WAS 문제를 쿠버네티스 위에서 읽는 법">
+  <p class="part">6부 · 클러스터 운영</p>
+  <h2><span class="num">15</span>장애 사례집: 상태별 진단 순서</h2>
+  <p class="lede">쿠버네티스 장애는 대개 <b>Pod 상태 이름</b>으로 먼저 드러납니다. 상태 이름은 원인이 아니라 증상의 분류라서, 각 상태마다 “어디를 먼저 보나”를 정해 두면 진단이 빨라집니다. 그리고 상태가 정상인데 서비스가 이상하다면, 그건 트랙 1의 영역(JVM, 풀, 덤프)으로 돌아갈 차례입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 370" role="img" aria-label="Pod 상태별 진단 흐름: Pending은 스케줄과 볼륨, ImagePullBackOff는 이미지, CrashLoopBackOff는 이전 로그, Running이지만 NotReady는 readiness, Ready인데 느리면 트랙 1의 JVM과 풀 분석">
+      <rect x="380" y="16" width="240" height="44" rx="8" class="ne"/><text x="500" y="44" class="c bd w">kubectl get pods 상태는?</text>
+      <path d="M500 60V78H100V96" class="l" style="marker-end:url(#ar)"/>
+      <path d="M500 78H300V96" class="l"/>
+      <path d="M500 78V96" class="l"/>
+      <path d="M500 78H700V96" class="l"/>
+      <path d="M500 78H900V96" class="l"/>
+      <rect x="20" y="98" width="160" height="40" rx="7" class="zp"/><text x="100" y="123" class="c mo" style="font-size:12px">Pending</text>
+      <rect x="220" y="98" width="160" height="40" rx="7" class="zp"/><text x="300" y="123" class="c mo" style="font-size:12px">ImagePullBackOff</text>
+      <rect x="420" y="98" width="160" height="40" rx="7" class="zp"/><text x="500" y="123" class="c mo" style="font-size:12px">CrashLoopBackOff</text>
+      <rect x="620" y="98" width="160" height="40" rx="7" class="zp"/><text x="700" y="123" class="c mo" style="font-size:12px">Running 0/1</text>
+      <rect x="820" y="98" width="160" height="40" rx="7" class="n"/><text x="900" y="123" class="c mo" style="font-size:12px">Running 1/1</text>
+      <text x="100" y="162" class="c sm">describe의</text><text x="100" y="180" class="c sm">FailedScheduling</text><text x="100" y="206" class="c sm">자원 · taint</text><text x="100" y="224" class="c sm">PVC · 영역</text><text x="100" y="250" class="c sm emt">11강 · 8강</text>
+      <text x="300" y="162" class="c sm">describe의</text><text x="300" y="180" class="c sm">Failed to pull</text><text x="300" y="206" class="c sm">태그 · 인증</text><text x="300" y="224" class="c sm">폐쇄망 반입</text><text x="300" y="250" class="c sm emt">2강</text>
+      <text x="500" y="162" class="c sm">logs --previous</text><text x="500" y="180" class="c sm">종료 코드</text><text x="500" y="206" class="c sm">137 메모리 · 1 앱</text><text x="500" y="224" class="c sm">liveness 실패</text><text x="500" y="250" class="c sm emt">4강 · 11강</text>
+      <text x="700" y="162" class="c sm">describe의</text><text x="700" y="180" class="c sm">Readiness failed</text><text x="700" y="206" class="c sm">경로 · 포트</text><text x="700" y="224" class="c sm">DB 등 의존성</text><text x="700" y="250" class="c sm emt">4강 · 6강</text>
+      <text x="900" y="162" class="c sm">그런데 느리거나</text><text x="900" y="180" class="c sm">에러가 난다면</text><text x="900" y="206" class="c sm">스레드 덤프</text><text x="900" y="224" class="c sm">풀 · GC · 쓰로틀링</text><text x="900" y="250" class="c sm emt">트랙 1 · 3·4·8강</text>
+      <rect x="20" y="290" width="960" height="60" rx="10" class="zg"/>
+      <text x="40" y="316" class="bd">어느 경우든 먼저</text>
+      <text x="40" y="338" class="sm">kubectl get events --sort-by=.lastTimestamp  ·  최근 배포·설정 변경 이력(13강)  ·  같은 노드의 다른 Pod도 이상한가</text>
+    </svg></div>
+    <figcaption>왼쪽 네 가지는 쿠버네티스가 원인을 Events에 적어 주는 경우이고, 맨 오른쪽은 쿠버네티스 입장에선 정상인데 앱이 아픈 경우입니다. 맨 오른쪽에서 미들웨어 경력이 가장 큰 차이를 만듭니다.</figcaption>
+  </figure>
+
+  <h3>사례로 보기</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>사례</th><th>보이는 것</th><th>원인과 조치</th></tr></thead><tbody>
+    <tr><td>배포 직후 새 Pod만 CrashLoop</td><td>logs --previous에 “Could not resolve placeholder”</td><td>새 버전이 요구하는 설정 키가 ConfigMap에 없음. 설정 추가 후 재배포, 그동안 <code>rollout undo</code></td></tr>
+    <tr><td>트래픽 피크에 Pod가 줄줄이 재시작</td><td>Events에 Liveness probe failed, 재시작 직전 GC 로그에 긴 정지</td><td>liveness가 GC 정지를 못 견딤. 타임아웃·실패 횟수 완화, 힙 점검</td></tr>
+    <tr><td>Ready인데 응답이 들쭉날쭉</td><td>CPU 사용률은 낮은데 cpu.stat의 throttled 증가</td><td>CPU limit 쓰로틀링(1·11강). limit 제거나 상향</td></tr>
+    <tr><td>Pod들이 Ready에서 하나씩 빠짐</td><td>readiness가 DB 확인 포함, 스레드 덤프에 getConnection 대기</td><td>커넥션 풀 고갈(트랙 1의 4강). 느린 쿼리 확인, 풀·DB 한도 재계산</td></tr>
+    <tr><td>특정 노드의 Pod만 이상</td><td>그 노드 Conditions에 DiskPressure·MemoryPressure</td><td>노드 문제. cordon 후 drain, 원인 확인 뒤 교체</td></tr>
+    <tr><td>Ingress에서 503, Pod는 정상</td><td>Service의 EndpointSlice가 비어 있음</td><td>라벨 오타 또는 targetPort 불일치(6강)</td></tr>
+    <tr><td>OOMKilled인데 힙은 여유</td><td>힙 밖 메모리 증가(스레드 수, 다이렉트 버퍼)</td><td>NMT(<code>-XX:NativeMemoryTracking=summary</code>)로 확인, 힙 비율 낮추기</td></tr>
+  </tbody></table></div>
+
+  <h3>디버깅 도구</h3>
+  <div class="code nocap"><pre>kubectl get events -n shop-prod --sort-by=.lastTimestamp | tail -30
+kubectl describe pod shop-7f9c-d
+kubectl logs shop-7f9c-d --previous --tail=200
+kubectl logs -l app=shop --since=10m --prefix | grep -i error       # 여러 Pod를 한 번에
+
+# 셸 없는 이미지(distroless)에 디버그 컨테이너 붙이기
+kubectl debug -it shop-7f9c-d --image=nicolaka/netshoot --target=shop
+
+# 트랙 1의 8강 그대로: 스레드 덤프 3회
+for i in 1 2 3; do kubectl exec shop-7f9c-d -- jcmd 1 Thread.print &gt; td_$i.txt; sleep 5; done
+
+# 문제 Pod를 서비스에서만 떼어 두고 분석 (라벨을 바꾸면 Deployment가 새 Pod를 띄움)
+kubectl label pod shop-7f9c-d app=shop-quarantine --overwrite</pre></div>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>트랙 1의 8강 원칙 “증거 먼저, 복구 다음”이 쿠버네티스에서는 더 어렵습니다. 쿠버네티스가 사람보다 먼저 재시작해 버리니까요. 마지막 명령처럼 <b>문제 Pod의 라벨을 바꿔 서비스에서 떼어 내면</b>, Deployment는 대신할 새 Pod를 띄우고 문제 Pod는 살아 있는 채로 남습니다. “LB에서 빼고 분석”을 쿠버네티스식으로 하는 방법입니다. 분석이 끝나면 그 Pod는 직접 지우면 됩니다.</p>
+  </div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>장애 회고에 쓸 증거는 생각보다 빨리 사라집니다. Events는 한 시간, 이전 컨테이너 로그는 한 번의 재시작까지만 남습니다. Events와 로그를 중앙으로 모으는 일(트랙 4)은 “있으면 좋은 것”이 아니라 장애 분석의 전제 조건입니다.</p>
+  </div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
