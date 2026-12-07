@@ -791,6 +791,79 @@ inhibit_rules:
     <tr><td>도구를 아무도 안 믿음</td><td>틀린 후보에 대한 피드백 경로 없음</td><td>맞음/틀림 표시, 회고 연결</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 10강 ============ -->
+<article id="o10" data-num="10" data-part="4부 · AIOps" data-short="자동 조치와 가드레일" data-desc="런북 자동화, 승인 단계, 영향 범위 제한, 되돌리기">
+  <p class="part">4부 · AIOps</p>
+  <h2><span class="num">10</span>자동 조치와 가드레일</h2>
+  <p class="lede">새벽 3시에 사람이 일어나 하는 일의 상당수는 매번 같습니다. 덤프 뜨고, 한 대 빼고, 재기동하고, 확인하고. 자동 조치는 이런 <b>검증된 런북</b>을 기계가 실행하게 하는 것이고, 핵심은 실행 그 자체보다 <b>멈춰야 할 때 멈추는 가드레일</b>입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="자동화의 단계: 알림만, 진단 자동 수집, 사람 승인 후 실행, 조건부 자동 실행, 그리고 각 단계를 감싸는 가드레일로 횟수 제한, 영향 범위, 사전 확인, 되돌리기, 기록이 있다">
+      <text x="20" y="28" class="bd">자동화의 계단 (아래에서 위로, 신뢰가 쌓이는 만큼만)</text>
+      <rect x="40"  y="230" width="200" height="56" rx="8" class="n"/><text x="140" y="254" class="c bd">0 · 알림만</text><text x="140" y="274" class="c sm">사람이 전부</text>
+      <rect x="250" y="186" width="200" height="100" rx="8" class="zg"/><text x="350" y="210" class="c bd">1 · 진단 자동</text><text x="350" y="230" class="c sm">덤프·로그·지표를</text><text x="350" y="246" class="c sm">알림에 붙여 보냄</text><text x="350" y="270" class="c sm emt">위험 거의 없음</text>
+      <rect x="460" y="142" width="200" height="144" rx="8" class="zg"/><text x="560" y="166" class="c bd">2 · 승인 후 실행</text><text x="560" y="186" class="c sm">메신저 버튼 한 번</text><text x="560" y="202" class="c sm">“WAS 2 제외·재기동?”</text>
+      <rect x="670" y="98"  width="200" height="188" rx="8" class="ne"/><text x="770" y="122" class="c w bd">3 · 조건부 자동</text><text x="770" y="142" class="c w" style="font-size:12px">반복 검증된 런북만</text><text x="770" y="158" class="c w" style="font-size:12px">사람에겐 결과 보고</text>
+      <path d="M140 228V214H248" class="ld"/><path d="M350 184V170H458" class="ld"/><path d="M560 140V126H668" class="ld"/>
+
+      <rect x="890" y="40" width="90" height="246" rx="8" class="zp"/>
+      <text x="935" y="64" class="c bd">가드레일</text>
+      <text x="935" y="96" class="c" style="font-size:12px">횟수 제한</text>
+      <text x="935" y="128" class="c" style="font-size:12px">영향 범위</text>
+      <text x="935" y="160" class="c" style="font-size:12px">사전 확인</text>
+      <text x="935" y="192" class="c" style="font-size:12px">되돌리기</text>
+      <text x="935" y="224" class="c" style="font-size:12px">멈춤 스위치</text>
+      <text x="935" y="256" class="c" style="font-size:12px">전부 기록</text>
+      <text x="500" y="310" class="c sm hot">가드레일이 하나라도 걸리면 → 실행 중단, 사람 호출, 그때까지 수집한 증거 전달</text>
+    </svg></div>
+    <figcaption>대부분의 조직에서 가장 큰 효과는 1단계(진단 자동)에서 나옵니다. 알림이 올 때 이미 덤프·최근 로그·관련 그래프가 붙어 있으면, 새벽에 사람이 할 일은 판단 하나로 줄어듭니다. 3단계는 같은 조치가 여러 번 사람 손으로 성공한 뒤에만 올립니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>자동화 후보 고르기</b>: 자주 일어나고, 조치가 매번 같고, 실패해도 되돌릴 수 있고, 조치의 영향 범위가 작은 것. 디스크 정리, 인스턴스 하나 교체, 캐시 비우기, 증설이 대표적입니다.</li>
+    <li><b>이미 있는 자동 조치</b>: 쿠버네티스의 재시작·재배치·HPA(트랙 2), 클라우드 오토스케일링(트랙 3)도 자동 조치입니다. 그 위에 업무 맥락이 필요한 조치만 얹습니다.</li>
+    <li><b>횟수 제한</b>: 같은 런북이 1시간에 1번, 같은 대상에 하루 3번까지. 근본 원인이 남아 있는데 재기동만 반복하면 장애를 숨깁니다.</li>
+    <li><b>영향 범위(blast radius)</b>: 한 번에 전체의 N% 이하만. “WAS 하나를 빼기 전에 나머지 정상 WAS가 2대 이상인가”를 먼저 확인합니다.</li>
+    <li><b>증거 먼저</b>: 재기동 전에 스레드 덤프·힙 정보·로그를 수집. 자동화가 증거를 지우면 같은 장애를 영원히 반복합니다(트랙 1의 8강).</li>
+    <li><b>멈춤 스위치와 기록</b>: 장애 대응 중 지휘자가 자동 조치를 한 번에 끌 수 있어야 하고, 모든 실행은 누가(어느 규칙이) 언제 무엇을 했는지 장애 채널과 감사 기록에 남깁니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>운영 현장에는 이미 자동 조치가 많습니다. 크론으로 도는 로그 정리 스크립트, 프로세스가 죽으면 살리는 감시 스크립트, 메모리가 차면 재기동하는 스크립트. 문제는 이것들이 <b>기록 없이, 제한 없이, 각자 서버에</b> 흩어져 있다는 것입니다. 재기동 스크립트가 하루 40번 돌았는데 아무도 몰랐던 사례가 흔합니다. 현대적인 자동 조치는 같은 일을 하되 <b>중앙에서, 기록과 가드레일을 갖추고</b> 합니다. Ansible 플레이북(트랙 1의 12강)이 그대로 런북의 몸통이 될 수 있습니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">가드레일을 갖춘 런북 (요지, 어떤 실행 도구든 같은 구조)</div><pre>runbook: was-slow-instance
+trigger: alert=WasInstanceSlow (해당 인스턴스만 p95 &gt; 평소 3배, 10분 지속)
+guards:
+  max_runs: { per_target: 1/1h, global: 3/1d }
+  require:
+    - healthy_peers &gt;= 2                    # 나머지 WAS 정상 2대 이상
+    - no_active_incident_level &lt;= 2           # 큰 장애 중이면 사람에게 맡김
+    - kill_switch == off
+steps:
+  - collect: [thread_dump x3, jstat, last_10m_logs]   # 증거 먼저
+  - lb_disable: target                              # 트래픽 빼기
+  - wait_drain: 60s
+  - restart: target
+  - verify: { health: 200, p95_ratio_to_peers: "&lt; 1.5", within: 5m }
+on_fail: [lb_keep_disabled, page_oncall, attach_evidence]
+report: incident_channel</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>자동 조치를 시작할 때 가장 좋은 첫 런북은 <b>“아무것도 고치지 않는 런북”</b>입니다. 알림이 오면 덤프와 로그를 모아 링크로 붙이기만 하는 것. 실패해도 피해가 없고, 사람들은 금방 그 편리함에 익숙해지며, 모인 증거가 다음 단계 자동화의 근거가 됩니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>자동 재기동이 근본 원인을 숨김</td><td>횟수 제한·보고 없음</td><td>실행 횟수 추이, 주간 보고</td></tr>
+    <tr><td>자동 조치가 장애를 키움</td><td>영향 범위 확인 없이 여러 대 동시 실행</td><td>healthy_peers 조건, 전역 실행 한도</td></tr>
+    <tr><td>장애 대응 중 사람과 자동화가 충돌</td><td>멈춤 스위치 없음</td><td>장애 선언 시 자동 조치 일시 중지</td></tr>
+    <tr><td>자동화 계정 권한이 너무 넓음</td><td>편의상 관리자 권한</td><td>런북별 최소 권한(트랙 3의 7강)</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
