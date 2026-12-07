@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 인프라 · Techbook</title>
+<meta name="description" content="LLM 원리, GPU 인프라, 모델 서빙, LLM Gateway, RAG, 에이전트, LLMOps까지. 인프라·미들웨어 운영자를 위한 AI 인프라 교재.">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="https://siheon0411.github.io/techbook/apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="https://siheon0411.github.io/techbook/apple-touch-icon-precomposed.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#00a86b">
+<meta name="apple-mobile-web-app-title" content="Techbook">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-book="AI 인프라">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkg"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkh"/></marker>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="../index.html"><i></i>Techbook</a><a class="trk" href="#home">AI 인프라</a>
+  <span class="ver">트랙 5 · 2026.12 초판</span>
+</header>
+
+<div class="wrap">
+<aside class="side" aria-label="강의 목차"><nav id="nav"></nav></aside>
+<main>
+
+<!-- ============ 표지 ============ -->
+<article id="home">
+  <section class="cover">
+    <div>
+      <h1>AI 인프라</h1>
+      <p>모델을 만드는 사람이 아니라 <b>모델을 서비스로 돌리는 사람</b>을 위한 트랙입니다. LLM이 안에서 어떻게 돌아가는지, GPU 위에 어떻게 올리고, 여러 팀이 안전하게 나눠 쓰도록 어떻게 앞단을 세우는지를 WEB/WAS 운영의 언어로 풀었습니다.</p>
+    </div>
+    <dl>
+      <dt>10강</dt><dd>흐름과 원리 → GPU·서빙 → 서비스로 만들기 → 운영</dd>
+      <dt>강의마다</dt><dd>구조도, 미들웨어와 비교, 설정, 장애 확인표</dd>
+      <dt>선수 과목</dt><dd>트랙 1, 트랙 2의 0~11강, 트랙 4의 6·11강</dd>
+    </dl>
+  </section>
+
+  <h3>읽는 법</h3>
+  <ul class="k">
+    <li>초록 상자 <b>“미들웨어와 비교”</b>는 강의마다 하나씩 있습니다. 모델 서버는 WAS, LLM Gateway는 WEB·리버스 프록시, KV 캐시는 세션·커넥션 풀처럼 이미 아는 것에 빗대어 읽으면 훨씬 빨리 들어옵니다.</li>
+    <li>수학과 모델 학습은 다루지 않습니다. 운영자가 알아야 할 만큼의 원리(토큰, KV 캐시, 배칭)만 짚습니다.</li>
+    <li>이 분야는 몇 달 단위로 바뀝니다. GPU 모델명, 서빙 엔진 옵션, 가격은 예시로만 보고, 개념(메모리가 병목, 토큰이 과금 단위, 게이트웨이로 통제)을 가져가세요.</li>
+  </ul>
+
+  <h3>목차</h3>
+  <div id="toc" class="toc"></div>
+</article>
+
+<!-- ============ 1강 ============ -->
+<article id="a1" data-num="1" data-part="1부 · 흐름과 원리" data-short="AI의 흐름과 운영자의 자리" data-desc="머신러닝에서 LLM·에이전트까지, AI 서비스의 계층 구조">
+  <p class="part">1부 · 흐름과 원리</p>
+  <h2><span class="num">1</span>AI의 흐름과 운영자의 자리</h2>
+  <p class="lede">AI 서비스도 결국 <b>요청이 들어와 서버가 처리하고 응답이 나가는 시스템</b>입니다. 다른 점은 처리하는 서버가 GPU 위의 거대한 모델이고, 응답이 토큰 단위로 흘러나오며, 비용과 지연이 입력·출력 길이에 따라 크게 달라진다는 것. 이 강의는 지금의 AI가 어디서 왔고, 운영자는 어느 층을 맡게 되는지 지도를 그립니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 340" role="img" aria-label="AI 서비스 계층: 사용자 앱, 오케스트레이션과 RAG·에이전트, LLM Gateway, 모델 서빙 엔진, 쿠버네티스와 GPU 스케줄링, GPU 서버와 네트워크·스토리지. 아래 네 층이 인프라 운영자의 영역이다">
+      <text x="20" y="28" class="bd">AI 서비스의 층 (위로 갈수록 업무, 아래로 갈수록 인프라)</text>
+      <rect x="20"  y="44"  width="620" height="40" rx="6" class="n"/><text x="36" y="69">사용자 앱 · 챗봇 · 사내 업무 도구</text><text x="624" y="69" class="e sm">→ 7강</text>
+      <rect x="20"  y="90"  width="620" height="40" rx="6" class="n"/><text x="36" y="115">오케스트레이션 · RAG · 에이전트</text><text x="624" y="115" class="e sm">6·7강</text>
+      <rect x="20"  y="136" width="620" height="40" rx="6" class="ne"/><text x="36" y="161" class="w bd">LLM Gateway · 인증 · 사용량 · 라우팅</text><text x="624" y="161" class="e w" style="font-size:11.5px">5강</text>
+      <rect x="20"  y="182" width="620" height="40" rx="6" class="ne"/><text x="36" y="207" class="w bd">모델 서빙 엔진 (vLLM 등) · 외부 모델 API</text><text x="624" y="207" class="e w" style="font-size:11.5px">4강</text>
+      <rect x="20"  y="228" width="620" height="40" rx="6" class="ne"/><text x="36" y="253" class="w bd">쿠버네티스 · GPU 스케줄링 · 모델 저장소</text><text x="624" y="253" class="e w" style="font-size:11.5px">3강</text>
+      <rect x="20"  y="274" width="620" height="40" rx="6" class="ne"/><text x="36" y="299" class="w bd">GPU 서버 · 고속 네트워크 · 스토리지 · 전력</text><text x="624" y="299" class="e w" style="font-size:11.5px">3강</text>
+      <path d="M656 136V314" stroke="var(--em)" stroke-width="3"/><text x="668" y="220" class="emt bd">인프라 운영자의 영역</text><text x="668" y="240" class="sm">+ 전 층의 관측·비용·보안 (8~10강)</text>
+
+      <rect x="700" y="44" width="280" height="130" rx="12" class="zn"/>
+      <text x="716" y="68" class="bd">흐름 (짧게)</text>
+      <text x="716" y="92" class="mo" style="font-size:11.5px">~2012  머신러닝 (통계 모델)</text>
+      <text x="716" y="112" class="mo" style="font-size:11.5px">2012~ 딥러닝 + GPU</text>
+      <text x="716" y="132" class="mo" style="font-size:11.5px">2017  트랜스포머</text>
+      <text x="716" y="152" class="mo" style="font-size:11.5px">2022~ LLM 대중화 → RAG → 에이전트</text>
+    </svg></div>
+    <figcaption>아래 네 층은 이름만 낯설 뿐 구조는 익숙합니다. 서버와 네트워크, 그 위의 스케줄러(쿠버네티스), 그 위의 처리 엔진(WAS에 해당), 그 앞의 관문(WEB·리버스 프록시에 해당). 트랙 1~4에서 익힌 것이 거의 그대로 쓰입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>학습과 추론</b>: 학습(training)은 모델을 만드는 일, 추론(inference)은 만든 모델로 답을 내는 일입니다. 대부분의 기업 운영자가 맡는 것은 <b>추론 인프라</b>입니다. 학습은 몇 주짜리 대형 배치 작업, 추론은 24시간 도는 온라인 서비스에 가깝습니다.</li>
+    <li><b>파운데이션 모델</b>: 대규모 데이터로 미리 학습된 범용 모델. 직접 만들기보다 외부 API(상용 모델)를 부르거나, 공개 가중치 모델(오픈 웨이트)을 내려받아 자체 GPU에 올립니다.</li>
+    <li><b>API냐 자체 호스팅이냐</b>: API는 시작이 빠르고 GPU 운영이 없지만 데이터가 밖으로 나가고 토큰당 과금. 자체 호스팅은 데이터 통제와 고정 비용, 대신 GPU 확보와 운영 부담. 국내 금융·공공은 망분리와 데이터 규정 때문에 자체 호스팅이나 전용 환경 비중이 높습니다(9강).</li>
+    <li><b>RAG와 에이전트</b>: 모델이 모르는 사내 문서를 검색해 붙여 주는 RAG(6강), 모델이 도구를 호출해 일을 하게 하는 에이전트(7강). 이 둘이 모델 자체보다 실제 서비스 품질을 더 크게 좌우하는 경우가 많습니다.</li>
+    <li><b>새로운 단위</b>: 요청 수 대신 <b>토큰</b>, 응답시간 대신 <b>첫 토큰까지 시간(TTFT)과 토큰 간격</b>, CPU 대신 <b>GPU 메모리</b>. 운영 지표의 단위가 바뀝니다(10강).</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>WEB/WAS 시대의 3계층(WEB → WAS → DB)이 AI 시대에는 <b>Gateway → 모델 서버 → 벡터 DB·도구</b>로 다시 나타납니다. 앞단에서 인증하고 나눠 주는 역할, 가운데서 무거운 처리를 하는 역할, 뒤에서 데이터를 주는 역할. 다른 점은 가운데의 “WAS”가 요청 하나에 수 초~수십 초씩 GPU를 점유하고, 메모리가 CPU보다 먼저 바닥난다는 것입니다. 그래서 스레드 풀·커넥션 풀을 다루던 감각이 배칭·KV 캐시를 다루는 감각으로 옮겨 갑니다.</p>
+  </div>
+
+  <h3>한눈에 보는 대응</h3>
+  <div class="tw"><table class="map"><thead><tr><th>익숙한 것</th><th>AI 인프라에서</th><th>강의</th></tr></thead><tbody>
+    <tr><td>WEB · 리버스 프록시 · API 게이트웨이</td><td>LLM Gateway</td><td>5강</td></tr>
+    <tr><td>WAS · 스레드 풀</td><td>모델 서빙 엔진 · 배치 슬롯</td><td>4강</td></tr>
+    <tr><td>세션 메모리 · 힙</td><td>KV 캐시 · GPU 메모리</td><td>2·4강</td></tr>
+    <tr><td>DB · 검색 엔진</td><td>벡터 DB · RAG 파이프라인</td><td>6강</td></tr>
+    <tr><td>배포 · 롤백 · 회귀 테스트</td><td>모델·프롬프트 버전 관리 · 평가 세트</td><td>8강</td></tr>
+    <tr><td>TPS · 응답시간 · 용량 계획</td><td>tokens/s · TTFT · GPU 수 계획</td><td>10강</td></tr>
+  </tbody></table></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>AI 인프라 프로젝트의 첫 질문은 “어떤 모델을 쓰나”가 아니라 <b>“데이터가 어디까지 나가도 되나”</b>인 경우가 많습니다. 이 답이 API를 쓸지, 클라우드 전용 환경을 쓸지, 사내 GPU를 살지를 거의 결정합니다. 보안·법무 담당과 이 질문을 가장 먼저 정리하세요.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>상황</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>PoC는 잘 됐는데 운영 전환에서 멈춤</td><td>데이터 반출·보안 검토를 마지막에 함</td><td>데이터 경계 결정 시점(9강)</td></tr>
+    <tr><td>팀마다 따로 API 키를 발급해 씀</td><td>공통 관문 없음</td><td>LLM Gateway 도입(5강)</td></tr>
+    <tr><td>GPU를 샀는데 사용률이 낮음</td><td>서빙 엔진·배칭 설정 미흡, 수요 예측 실패</td><td>4·10강</td></tr>
+  </tbody></table></div>
+</article>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+</body>
+</html>
