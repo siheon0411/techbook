@@ -218,6 +218,94 @@ topk(10, count by (__name__) ({__name__=~".+"}))</pre></div>
     <tr><td>석 달 전 그래프가 없음</td><td>로컬 보관 기간 초과</td><td>retention 설정, 장기 저장 구성</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 3강 ============ -->
+<article id="o3" data-num="3" data-part="2부 · 신호 수집" data-short="로그 파이프라인" data-desc="구조화 로그, Fluent Bit, Loki와 Elasticsearch, 보관 정책">
+  <p class="part">2부 · 신호 수집</p>
+  <h2><span class="num">3</span>로그 파이프라인</h2>
+  <p class="lede">서버에 들어가 <code>tail -f</code>와 <code>grep</code>으로 보던 로그를, 서버가 사라져도 남고 수백 대를 한 번에 검색할 수 있게 <b>모으고, 다듬고, 저장하는</b> 흐름입니다. 수집기 하나, 저장소 하나, 그리고 무엇보다 로그 형식에 대한 약속이 필요합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="앱이 표준출력이나 파일로 로그를 쓰면 노드의 수집기가 읽어 파싱과 마스킹을 한 뒤 중앙 저장소로 보내고, 검색 화면과 알림, 장기 보관소로 이어진다">
+      <rect x="20" y="40" width="200" height="220" rx="12" class="zn"/>
+      <text x="36" y="66" class="bd">노드 · VM</text>
+      <rect x="40" y="82" width="160" height="40" rx="6" class="n"/><text x="120" y="107" class="c">WAS → 표준출력</text>
+      <rect x="40" y="130" width="160" height="40" rx="6" class="n"/><text x="120" y="155" class="c">WEB → access.log</text>
+      <rect x="40" y="200" width="160" height="44" rx="6" class="ne"/><text x="120" y="219" class="c w bd">수집기</text><text x="120" y="236" class="c w" style="font-size:11px">Fluent Bit · Vector 등</text>
+      <path d="M120 122V198" class="l"/><path d="M60 170V198" class="ld"/>
+
+      <rect x="270" y="80" width="230" height="140" rx="12" class="zg"/>
+      <text x="290" y="106" class="bd">가공 (수집기 또는 중간 단계)</text>
+      <text x="290" y="132" style="font-size:12.5px">· 여러 줄 묶기 (자바 스택)</text>
+      <text x="290" y="154" style="font-size:12.5px">· 파싱 → 필드 (level, uri)</text>
+      <text x="290" y="176" style="font-size:12.5px">· 개인정보 마스킹</text>
+      <text x="290" y="198" style="font-size:12.5px">· 라벨 붙이기 (service, env)</text>
+      <path d="M200 222C240 222 240 150 268 150" class="lg"/>
+
+      <rect x="560" y="40" width="200" height="80" rx="8" class="n"/><text x="576" y="66" class="bd">Loki</text><text x="576" y="86" class="sm">라벨만 색인, 본문은 압축 저장</text><text x="576" y="104" class="sm">싸다 · 전문 검색은 느림</text>
+      <rect x="560" y="140" width="200" height="80" rx="8" class="n"/><text x="576" y="166" class="bd">Elasticsearch · OpenSearch</text><text x="576" y="186" class="sm">본문 전체 색인</text><text x="576" y="204" class="sm">검색 빠름 · 저장·운영 비쌈</text>
+      <text x="660" y="246" class="c sm">또는 클라우드 로그 서비스</text>
+      <path d="M502 130C530 130 530 80 558 80" class="l"/><path d="M502 160C530 160 530 180 558 180" class="l"/>
+
+      <rect x="820" y="40" width="160" height="56" rx="8" class="n"/><text x="836" y="64" class="bd">Grafana · Kibana</text><text x="836" y="84" class="sm">검색 · 대시보드</text>
+      <rect x="820" y="112" width="160" height="56" rx="8" class="zp"/><text x="836" y="136" class="bd">로그 알림</text><text x="836" y="156" class="sm">특정 패턴 급증</text>
+      <rect x="820" y="184" width="160" height="56" rx="8" class="zn"/><text x="836" y="208" class="bd">오브젝트 저장소</text><text x="836" y="228" class="sm">감사용 장기 보관</text>
+      <path d="M762 90H818" class="l"/><path d="M762 140H818" class="l"/><path d="M762 200H818" class="l"/>
+      <text x="500" y="290" class="c sm hot">수집기에서 막히면 앱이 아니라 로그가 밀린다 → 버퍼·재시도·디스크 백업 설정</text>
+    </svg></div>
+    <figcaption>로그는 메트릭보다 수십~수백 배 큽니다. 그래서 <b>무엇을 색인하고 무엇을 싸게 쌓아 둘지</b>가 비용을 가릅니다. Loki는 “라벨로 좁힌 다음 본문을 훑는” 방식이라 라벨 설계가, Elasticsearch는 색인 설계와 보관 주기가 핵심입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>구조화 로그</b>: 사람이 읽는 문장 대신 JSON처럼 필드가 있는 한 줄. <code>{"ts":"…","level":"ERROR","service":"shop","trace_id":"4bf9…","uri":"/order","msg":"pool timeout"}</code>. 파싱 규칙을 짤 필요가 없어지고, 필드로 바로 집계됩니다.</li>
+    <li><b>trace_id 넣기</b>: 로그 한 줄마다 추적 ID를 넣으면 4강의 추적 화면에서 클릭 한 번으로 그 요청의 로그로 넘어갑니다. 자바는 로깅 설정의 MDC로 넣고, OpenTelemetry 에이전트가 자동으로 채워 주기도 합니다.</li>
+    <li><b>여러 줄 로그</b>: 자바 스택 트레이스는 한 사건이 수십 줄입니다. 수집기에서 “날짜로 시작하지 않는 줄은 앞 줄에 붙이기”를 설정하지 않으면 줄마다 따로 저장돼 검색이 안 됩니다. 구조화 로그면 이 문제가 사라집니다.</li>
+    <li><b>Loki의 라벨</b>: Prometheus와 같은 원리라 카디널리티 규칙도 같습니다. 라벨은 service, env, level 정도로 작게, 나머지는 본문에서 찾습니다.</li>
+    <li><b>보관 등급</b>: 최근 7~14일은 검색 가능한 저장소, 그 뒤 1년 이상은 오브젝트 저장소에 압축 보관. 접근 로그·감사 로그는 법·내규의 보관 기간을 먼저 확인합니다.</li>
+    <li><b>마스킹</b>: 주민번호, 카드번호, 토큰, 비밀번호가 로그에 남지 않게 앱에서 먼저 막고, 수집기에서 한 번 더 지웁니다. 로그 저장소는 생각보다 많은 사람이 봅니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>기존 모니터링과 비교</strong>
+    <p>트랙 1의 6강에서 로그는 <b>서버 디스크의 파일</b>이었습니다. 날짜별로 돌리고(logrotate), 장애가 나면 서버마다 들어가 grep 했죠. 서버가 4대일 때는 괜찮지만, 컨테이너가 수십 개로 늘고 수시로 지워지면 “들어가 볼 서버”가 남아 있지 않습니다. 중앙 수집으로 바뀌면 검색은 쉬워지지만 <b>수집기와 저장소라는 새 시스템을 운영</b>해야 하고, 디스크 대신 저장·전송 비용을 신경 써야 합니다. 디스크가 가득 차 WAS가 멈추던 장애가, 수집기 버퍼가 차서 로그가 유실되는 장애로 바뀝니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">Fluent Bit — 컨테이너 로그를 읽어 Loki로 (요지)</div><pre>[INPUT]
+    Name              tail
+    Path              /var/log/containers/shop-*.log
+    multiline.parser  cri, java                 # 자바 스택 트레이스 묶기
+    storage.type      filesystem                # 장애 시 디스크에 쌓아 두기
+[FILTER]
+    Name    modify
+    Match   *
+    Add     env prd
+[FILTER]
+    Name    lua                                  # 카드번호 패턴 마스킹 (스크립트 별도)
+    Match   *
+    script  mask.lua
+    call    mask
+[OUTPUT]
+    Name    loki
+    Match   *
+    Host    loki.monitoring
+    Labels  service=shop, env=prd, level=$level  # 라벨은 적게</pre></div>
+
+  <div class="code"><div class="cap">LogQL — 최근 5분 ERROR 중 pool timeout 개수</div><pre>sum(count_over_time({service="shop", level="ERROR"} |= "pool timeout" [5m]))</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>“로그는 일단 다 쌓자”의 청구서는 생각보다 빨리 옵니다. DEBUG 레벨로 배포된 서비스 하나가 하루 수백 GB를 만들기도 합니다. 서비스별 일일 로그량 그래프를 하나 만들어 두고, 평소의 몇 배로 늘면 알림을 거세요. 로그량 급증은 그 자체로 장애 신호이기도 합니다(같은 예외가 초당 수천 번).</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>장애 시간대 로그가 비어 있음</td><td>수집기 버퍼 초과, 저장소 거부</td><td>수집기 재시도·드롭 지표, 디스크 버퍼</td></tr>
+    <tr><td>스택 트레이스가 한 줄씩 흩어짐</td><td>여러 줄 묶기 미설정</td><td>multiline 파서, JSON 로그 전환</td></tr>
+    <tr><td>Loki 쿼리가 매우 느림</td><td>라벨로 좁히지 않고 전체 본문 검색</td><td>쿼리에 service·env 라벨 지정</td></tr>
+    <tr><td>저장소 비용 급증</td><td>DEBUG 배포, 같은 예외 폭주</td><td>서비스별 로그량, 상위 메시지 패턴</td></tr>
+    <tr><td>로그에 개인정보 노출</td><td>요청 본문 통째로 로깅</td><td>앱 로깅 코드, 수집기 마스킹 규칙</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
