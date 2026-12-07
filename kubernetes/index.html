@@ -302,6 +302,74 @@ crane digest registry.example.com/shop:1.4.2                 # 태그가 가리�
     <tr><td>보안 점검에서 취약점 다수</td><td>오래된 베이스 이미지</td><td>베이스 갱신 주기, 스캔 게이트</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 3강 ============ -->
+<article id="k3" data-num="3" data-part="2부 · 쿠버네티스 기본" data-short="쿠버네티스 구조" data-desc="컨트롤 플레인과 노드, kubectl apply 한 번에 일어나는 일">
+  <p class="part">2부 · 쿠버네티스 기본</p>
+  <h2><span class="num">3</span>쿠버네티스 구조</h2>
+  <p class="lede">쿠버네티스는 <b>두뇌(컨트롤 플레인)</b>와 <b>손발(워커 노드)</b>로 나뉩니다. 모든 것은 API 서버를 거치고, 모든 상태는 etcd에 저장되며, 나머지 부품은 API 서버를 지켜보다가 자기 몫의 일을 합니다. <code>kubectl apply</code> 한 번이 Pod가 되기까지의 순서를 알면 어디서 멈췄는지 찾을 수 있습니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 370" role="img" aria-label="kubectl이 API 서버에 쓰고, etcd에 저장되고, 컨트롤러와 스케줄러가 처리한 뒤 노드의 kubelet이 컨테이너를 띄운다">
+      <rect x="20" y="20" width="560" height="330" rx="12" class="zp"/>
+      <text x="36" y="44" class="bd">컨트롤 플레인</text>
+      <rect x="40" y="150" width="120" height="56" rx="8" class="n"/><text x="100" y="183" class="c mo">kubectl</text>
+      <rect x="220" y="140" width="160" height="76" rx="8" class="ne"/><text x="300" y="174" class="c bd w">API 서버</text><text x="300" y="196" class="c w" style="font-size:11.5px">모든 요청의 관문</text>
+      <rect x="420" y="60" width="140" height="56" rx="8" class="n"/><text x="490" y="84" class="c bd">etcd</text><text x="490" y="104" class="c sm">모든 상태 저장</text>
+      <rect x="420" y="150" width="140" height="56" rx="8" class="n"/><text x="490" y="174" class="c bd">컨트롤러</text><text x="490" y="194" class="c sm">Deployment → Pod 생성</text>
+      <rect x="420" y="240" width="140" height="56" rx="8" class="n"/><text x="490" y="264" class="c bd">스케줄러</text><text x="490" y="284" class="c sm">어느 노드에 둘지</text>
+      <path d="M160 178H218" class="lg"/><text x="189" y="168" class="c sm lb">①</text>
+      <path d="M380 160L418 98" class="l"/><text x="390" y="122" class="sm lb">②</text>
+      <path d="M418 178H382" class="l"/><text x="400" y="168" class="c sm lb">③</text>
+      <path d="M418 262L382 206" class="l"/><text x="390" y="250" class="sm lb">④</text>
+
+      <rect x="620" y="20" width="360" height="330" rx="12" class="zg"/>
+      <text x="636" y="44" class="bd">워커 노드</text>
+      <rect x="640" y="70" width="320" height="56" rx="8" class="ne"/><text x="800" y="94" class="c bd w">kubelet</text><text x="800" y="114" class="c w" style="font-size:11.5px">내 노드에 배정된 Pod를 실제로 띄움</text>
+      <rect x="640" y="146" width="320" height="44" rx="8" class="n"/><text x="800" y="173" class="c">containerd → 컨테이너</text>
+      <rect x="640" y="206" width="320" height="44" rx="8" class="n"/><text x="800" y="233" class="c">kube-proxy (Service 규칙)</text>
+      <rect x="640" y="266" width="150" height="56" rx="8" class="n"/><text x="715" y="299" class="c mo">pod A</text>
+      <rect x="810" y="266" width="150" height="56" rx="8" class="n"/><text x="885" y="299" class="c mo">pod B</text>
+      <path d="M380 200C500 330 560 120 638 98" class="lg"/><text x="590" y="150" class="c sm lb">⑤</text>
+      <path d="M800 126V144" class="l"/>
+    </svg></div>
+    <figcaption>① kubectl이 Deployment를 API 서버에 보냅니다. ② API 서버가 etcd에 저장합니다. ③ Deployment 컨트롤러가 이를 보고 Pod 객체를 만듭니다. ④ 스케줄러가 Pod를 놓을 노드를 정해 기록합니다. ⑤ 그 노드의 kubelet이 자기 몫을 발견하고 컨테이너를 띄웁니다. 부품끼리 직접 명령하지 않고, 모두 API 서버의 상태를 보고 움직입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>API 서버</b>: 인증·권한 확인(10강)과 검증을 거쳐 상태를 저장합니다. kubectl, 컨트롤러, kubelet 모두 API 서버하고만 이야기합니다. API 서버가 죽으면 새 변경은 안 되지만, 이미 떠 있는 Pod는 계속 돕니다.</li>
+    <li><b>etcd</b>: 클러스터의 모든 객체가 저장된 키-값 저장소. 이게 날아가면 클러스터의 기억이 날아갑니다. 보통 3대나 5대로 띄워 과반수로 합의합니다(그래서 홀수). 백업은 14강.</li>
+    <li><b>컨트롤러</b>: Deployment, ReplicaSet, Node, Job 등 종류마다 조정 루프(0강)가 하나씩 돕니다. kube-controller-manager 한 프로세스 안에 여럿이 들어 있습니다.</li>
+    <li><b>스케줄러</b>: 아직 노드가 정해지지 않은 Pod를 보고, 자원(requests), 제약(affinity, taint)을 따져 노드를 고릅니다(11강). 못 고르면 Pod는 <b>Pending</b>으로 남습니다.</li>
+    <li><b>kubelet</b>: 노드마다 하나. 배정된 Pod를 띄우고, probe를 실행하고, 상태를 API 서버에 보고합니다. kubelet이 멈추면 그 노드는 일정 시간 뒤 NotReady가 되고 Pod는 다른 노드로 옮겨집니다.</li>
+    <li><b>네임스페이스(쿠버네티스)</b>: 1강의 리눅스 namespace와 다른 개념입니다. 팀·환경별로 객체를 나누는 논리적 폴더이고, 권한과 자원 할당량의 단위입니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>JEUS의 도메인 구조와 닮았습니다. JEUS도 <b>DAS(도메인 관리 서버)</b>가 설정을 들고 있고, 각 노드의 MS(관리 대상 서버)를 기동·관리합니다. WebLogic의 Admin Server와 Managed Server도 같은 모양입니다. 차이는 쿠버네티스는 관리자가 명령하는 구조가 아니라 각 부품이 상태를 보고 스스로 움직이는 구조라는 점, 그리고 관리 서버(컨트롤 플레인)가 죽어도 이미 떠 있는 앱은 영향을 받지 않는다는 점입니다.</p>
+  </div>
+
+  <h3>명령으로 확인하기</h3>
+  <div class="code nocap"><pre>kubectl get nodes -o wide                     # 노드 목록, 상태, 버전, IP
+kubectl get pods -n kube-system               # 컨트롤 플레인 부품 (설치 방식에 따라 다름)
+kubectl get --raw='/readyz?verbose'           # API 서버 상태 점검 항목
+kubectl get events -A --sort-by=.lastTimestamp | tail -30   # 클러스터 전체의 최근 사건
+kubectl api-resources | head -30              # 이 클러스터가 아는 객체 종류</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>장애 분석에서 가장 먼저 볼 것은 <b>Events</b>입니다. 스케줄러가 노드를 못 찾은 이유, kubelet이 이미지를 못 받은 이유, probe가 실패한 이유가 모두 여기 한 줄씩 남습니다. 다만 Events는 기본 1시간 정도만 보관되니, 지나간 장애를 보려면 이벤트를 따로 수집해 두어야 합니다(트랙 4).</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>kubectl이 응답 없음, 타임아웃</td><td>API 서버 다운, LB·인증서 문제</td><td>API 서버 Pod/프로세스, 인증서 만료일</td></tr>
+    <tr><td>apply는 되는데 Pod가 안 생김</td><td>컨트롤러 이상, admission 거부</td><td><code>describe deploy</code>·<code>describe rs</code>의 Events</td></tr>
+    <tr><td>Pod가 Pending에서 멈춤</td><td>자원 부족, 제약 조건 불일치</td><td><code>describe pod</code>의 FailedScheduling 메시지(11강)</td></tr>
+    <tr><td>노드 NotReady</td><td>kubelet 정지, 디스크·메모리 압박, 네트워크</td><td>노드에서 <code>systemctl status kubelet</code>, <code>journalctl -u kubelet</code></td></tr>
+    <tr><td>클러스터 전체가 느리고 이상함</td><td>etcd 디스크 지연, 용량 초과</td><td>etcd 로그의 slow 경고, 디스크 지연(14강)</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
