@@ -387,6 +387,103 @@ kubectl describe node gpu-01 | grep -A5 Allocatable   # 쿠버네티스가 아�
     <tr><td>오토스케일링이 늦음</td><td>기동 수 분, CPU 기준 스케일</td><td>대기 요청 수 기준 스케일, 최소 복제 유지</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 5강 ============ -->
+<article id="a5" data-num="5" data-part="3부 · 서비스로 만들기" data-short="LLM Gateway" data-desc="인증·키 관리, 토큰 기반 제한, 라우팅과 대체, 캐시, 사용량 기록">
+  <p class="part">3부 · 서비스로 만들기</p>
+  <h2><span class="num">5</span>LLM Gateway: AI 시대의 WEB 서버</h2>
+  <p class="lede">팀마다 모델 API 키를 따로 받아 쓰기 시작하면 곧 문제가 생깁니다. 누가 얼마나 쓰는지 모르고, 키가 코드에 박히고, 한 모델이 느려지면 전부 같이 느려집니다. LLM Gateway는 모든 모델 호출이 지나는 <b>하나의 관문</b>입니다. 역할은 WEB 서버·리버스 프록시·API 게이트웨이를 아는 사람에게 익숙합니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 340" role="img" aria-label="여러 사내 앱이 LLM Gateway 하나를 거쳐 자체 호스팅 모델과 외부 모델 API로 나가며, 게이트웨이는 인증, 토큰 한도, 라우팅과 대체, 캐시, 가드레일, 사용량 기록을 맡는다">
+      <rect x="20" y="40" width="170" height="260" rx="12" class="zn"/>
+      <text x="105" y="66" class="c bd">사내 앱</text>
+      <rect x="40" y="84" width="130" height="40" rx="6" class="n"/><text x="105" y="109" class="c">상담 챗봇</text>
+      <rect x="40" y="134" width="130" height="40" rx="6" class="n"/><text x="105" y="159" class="c">운영 에이전트</text>
+      <rect x="40" y="184" width="130" height="40" rx="6" class="n"/><text x="105" y="209" class="c">문서 요약 배치</text>
+      <rect x="40" y="234" width="130" height="40" rx="6" class="n"/><text x="105" y="259" class="c">개발 도구</text>
+      <text x="105" y="292" class="c sm">팀별 가상 키 하나씩</text>
+
+      <rect x="250" y="30" width="400" height="280" rx="14" class="ne"/>
+      <text x="450" y="58" class="c w bd">LLM Gateway</text>
+      <g style="font-size:12.5px">
+        <rect x="270" y="74" width="180" height="48" rx="6" class="n"/><text x="282" y="94" class="bd">인증 · 가상 키</text><text x="282" y="112" class="sm">실제 키는 여기만 보관</text>
+        <rect x="454" y="74" width="180" height="48" rx="6" class="n"/><text x="466" y="94" class="bd">한도</text><text x="466" y="112" class="sm">분당 요청 + 분당 토큰 + 월 예산</text>
+        <rect x="270" y="130" width="180" height="48" rx="6" class="n"/><text x="282" y="150" class="bd">라우팅 · 대체</text><text x="282" y="168" class="sm">모델 이름 → 실제 백엔드</text>
+        <rect x="454" y="130" width="180" height="48" rx="6" class="n"/><text x="466" y="150" class="bd">캐시</text><text x="466" y="168" class="sm">같은 질문 재사용</text>
+        <rect x="270" y="186" width="180" height="48" rx="6" class="n"/><text x="282" y="206" class="bd">가드레일</text><text x="282" y="224" class="sm">개인정보 · 금지어 (9강)</text>
+        <rect x="454" y="186" width="180" height="48" rx="6" class="n"/><text x="466" y="206" class="bd">기록 · 비용</text><text x="466" y="224" class="sm">팀 · 모델 · 토큰 · 지연</text>
+      </g>
+      <text x="450" y="262" class="c w" style="font-size:12px">스트리밍(SSE) 그대로 통과 · 긴 타임아웃</text>
+      <text x="450" y="284" class="c w" style="font-size:12px">OpenAI 호환 API 하나로 통일</text>
+      <path d="M170 104C210 104 210 170 248 170" class="l"/><path d="M170 154C210 154 210 170 248 170" class="l"/><path d="M170 204C210 204 210 170 248 170" class="l"/><path d="M170 254C210 254 210 170 248 170" class="l"/>
+
+      <rect x="700" y="40" width="280" height="120" rx="12" class="zg"/>
+      <text x="716" y="66" class="bd">자체 호스팅 (사내 GPU)</text>
+      <text x="716" y="92" style="font-size:12.5px">vLLM 복제 × N (4강)</text>
+      <text x="716" y="114" style="font-size:12.5px">내부 데이터 · 민감 업무</text>
+      <text x="716" y="140" class="sm">부하 분산: 대기 요청·KV 사용률 기준</text>
+      <rect x="700" y="180" width="280" height="120" rx="12" class="zp"/>
+      <text x="716" y="206" class="bd">외부 모델 API</text>
+      <text x="716" y="232" style="font-size:12.5px">상용 대형 모델 · 클라우드 전용 환경</text>
+      <text x="716" y="254" style="font-size:12.5px">허용된 데이터 등급만</text>
+      <text x="716" y="280" class="sm">장애·한도 시 다른 모델로 대체</text>
+      <path d="M652 120H698" class="lg"/><path d="M652 230H698" class="l"/>
+      <path d="M840 162V178" class="lh"/><text x="850" y="174" class="sm hot">대체</text>
+    </svg></div>
+    <figcaption>앱은 게이트웨이 주소와 팀 키 하나만 압니다. 어떤 모델이 실제로 응답할지, 실패하면 어디로 넘길지, 한 팀이 얼마나 쓸 수 있는지는 게이트웨이 설정이 정합니다. WEB 서버에서 가상 호스트, 접근 제어, 업스트림, 접근 로그를 다루던 것과 같은 일입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>가상 키</b>: 팀·서비스마다 게이트웨이 전용 키를 발급하고, 외부 모델의 실제 키는 게이트웨이에만 둡니다. 키 유출 시 그 팀 키만 폐기하면 됩니다.</li>
+    <li><b>토큰 기반 한도</b>: 요청 수 제한만으로는 부족합니다. 요청 하나가 10토큰일 수도, 10만 토큰일 수도 있기 때문입니다. 분당 토큰(TPM), 월 예산 한도를 함께 겁니다.</li>
+    <li><b>라우팅과 대체</b>: 앱은 <code>model: "chat-default"</code> 같은 별칭만 쓰고, 게이트웨이가 실제 모델로 보냅니다. 모델 교체, 비율 나누기(카나리), 장애 시 대체(fallback)가 앱 수정 없이 됩니다.</li>
+    <li><b>지능형 부하 분산</b>: 자체 호스팅 복제가 여럿이면 라운드 로빈보다 “대기 요청이 적고 KV 캐시 여유가 많은 곳”, “같은 프리픽스를 이미 캐시한 곳”으로 보내는 게 빠릅니다. 쿠버네티스에서는 Gateway API Inference Extension이 이런 라우팅을 표준화하고 있습니다.</li>
+    <li><b>캐시</b>: 똑같은 요청이면 저장된 답을 돌려줍니다. 의미가 비슷한 질문까지 재사용하는 시맨틱 캐시도 있지만, 오답 재사용 위험이 있어 FAQ류에 한정합니다.</li>
+    <li><b>제품 예</b>: LiteLLM 같은 오픈소스 프록시, Kong·Envoy 계열 AI 게이트웨이, 클라우드 사업자의 API 관리 서비스. 기존 API 게이트웨이 제품에 AI 기능이 붙는 흐름도 있습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>트랙 1의 1강에서 WEB 서버가 맡던 일을 떠올려 보세요. 앞에서 받고, 정적인 건 직접 주고, 동적인 건 뒤의 WAS로 넘기고, 장애 난 WAS는 빼고, 접근 로그를 남겼습니다. LLM Gateway는 정확히 그 자리입니다. 차이는 셋. 응답이 <b>수십 초짜리 스트림</b>이라 버퍼링을 끄고 타임아웃을 길게 잡아야 하고, 한도와 비용의 단위가 <b>토큰</b>이며, 요청 본문 자체를 검사하는 <b>가드레일</b>이 붙는다는 점입니다. WebtoB나 Nginx 앞단 설정 경험이 그대로 쓰입니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">게이트웨이 라우팅·대체·한도 (LiteLLM 형식을 단순화한 예)</div><pre>model_list:
+  - model_name: chat-default                 # 앱이 쓰는 별칭
+    litellm_params:
+      model: hosted_vllm/llama-3.1-8b-instruct
+      api_base: http://vllm.ai-serving:8000/v1
+  - model_name: chat-large
+    litellm_params:
+      model: openai/gpt-x                    # 외부 모델 (예시 이름)
+      api_key: os.environ/EXTERNAL_KEY        # 실제 키는 게이트웨이에만
+router_settings:
+  fallbacks: [{ chat-default: [chat-large] }] # 자체 모델 장애 시 대체 (허용 데이터만!)
+  timeout: 120                               # LLM은 길다
+# 팀 키별: tpm_limit, rpm_limit, max_budget 를 따로 설정</pre></div>
+
+  <div class="code"><div class="cap">게이트웨이 앞에 Nginx를 둘 때 꼭 바꿀 것 (스트리밍)</div><pre>location /v1/ {
+    proxy_pass http://llm_gateway;
+    proxy_http_version 1.1;
+    proxy_buffering off;              # 토큰이 모였다가 한꺼번에 나가는 것 방지
+    proxy_read_timeout 300s;          # 긴 응답 중간에 끊기지 않게
+    proxy_set_header Connection "";
+}</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>대체(fallback) 설정은 편리하지만 위험합니다. 사내 GPU 모델이 장애일 때 자동으로 외부 API로 넘기면, <b>밖으로 나가면 안 되는 데이터가 장애 중에 조용히 나갈 수</b> 있습니다. 대체 경로는 데이터 등급별로 따로 정하고, 민감 데이터용 별칭은 외부 대체를 막아 두세요.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>스트리밍이 한꺼번에 나옴</td><td>중간 프록시 버퍼링</td><td>proxy_buffering, LB·WAF의 응답 버퍼</td></tr>
+    <tr><td>긴 응답이 60초에 끊김</td><td>LB·프록시 기본 타임아웃</td><td>각 홉의 idle·read timeout</td></tr>
+    <tr><td>한 팀이 전체를 느리게 함</td><td>토큰 한도 없음, 대형 배치 작업</td><td>팀별 TPM, 배치 전용 경로·시간대</td></tr>
+    <tr><td>비용 출처를 모름</td><td>공용 키, 기록 없음</td><td>팀 가상 키, 사용량 로그</td></tr>
+    <tr><td>외부 API 429 오류</td><td>사업자 한도 초과</td><td>재시도·백오프, 대체 모델, 한도 상향</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
