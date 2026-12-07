@@ -567,6 +567,84 @@ kubectl scale deploy/shop --replicas=6</pre></div>
     <tr><td>StatefulSet Pod가 순서대로 안 뜸</td><td>앞 번호 Pod가 Ready 아님</td><td><code>db-0</code>의 상태와 PVC</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 6강 ============ -->
+<article id="k6" data-num="6" data-part="3부 · 네트워크와 저장소" data-short="네트워킹 1: Service와 DNS" data-desc="Pod IP, CNI, Service가 요청을 Pod로 보내는 방법, 클러스터 DNS">
+  <p class="part">3부 · 네트워크와 저장소</p>
+  <h2><span class="num">6</span>네트워킹 1: Pod, Service, DNS</h2>
+  <p class="lede">쿠버네티스 네트워크의 규칙은 셋입니다. <b>모든 Pod는 자기 IP를 갖고, 모든 Pod는 NAT 없이 서로 닿으며, Pod IP는 수시로 바뀐다.</b> 바뀌는 IP 앞에 변하지 않는 주소를 세워 주는 것이 Service이고, 그 이름을 IP로 바꿔 주는 것이 클러스터 DNS입니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="클라이언트 Pod가 DNS로 Service 이름을 가상 IP로 바꾸고, 노드의 kube-proxy 규칙이 그 IP를 실제 Pod IP 중 하나로 바꿔 보낸다">
+      <rect x="20" y="20" width="460" height="290" rx="12" class="zn"/>
+      <text x="36" y="44" class="bd">노드 1</text>
+      <rect x="40" y="64" width="180" height="56" rx="8" class="n"/><text x="130" y="88" class="c mo">front-pod</text><text x="130" y="108" class="c sm mo">10.244.1.15</text>
+      <rect x="260" y="64" width="200" height="56" rx="8" class="zp"/><text x="360" y="88" class="c bd">CoreDNS</text><text x="360" y="108" class="c sm">shop → 10.96.12.40</text>
+      <path d="M220 84H258" class="l b2" style="marker-start:url(#ar)"/><text x="239" y="74" class="c sm">①</text>
+      <rect x="40" y="160" width="420" height="60" rx="8" class="ne"/>
+      <text x="250" y="186" class="c bd w">kube-proxy 규칙 (iptables · nftables · IPVS)</text>
+      <text x="250" y="206" class="c w" style="font-size:11.5px">10.96.12.40:80 → Ready인 Pod IP 중 하나 : 8080</text>
+      <path d="M130 120V158" class="l"/><text x="142" y="144" class="sm">② shop:80 으로 요청</text>
+      <rect x="40" y="244" width="180" height="50" rx="8" class="n"/><text x="130" y="266" class="c mo">shop-a</text><text x="130" y="284" class="c sm mo">10.244.1.21</text>
+      <path d="M200 220L150 242" class="lg"/><text x="222" y="240" class="sm">③</text>
+
+      <rect x="520" y="20" width="460" height="290" rx="12" class="zn"/>
+      <text x="536" y="44" class="bd">노드 2</text>
+      <rect x="540" y="244" width="180" height="50" rx="8" class="n"/><text x="630" y="266" class="c mo">shop-b</text><text x="630" y="284" class="c sm mo">10.244.2.8</text>
+      <rect x="760" y="244" width="200" height="50" rx="8" class="n"/><text x="860" y="266" class="c mo">shop-c</text><text x="860" y="284" class="c sm mo">10.244.2.9</text>
+      <rect x="540" y="64" width="420" height="80" rx="8" class="n"/>
+      <text x="750" y="92" class="c bd">Service  shop  (ClusterIP 10.96.12.40)</text>
+      <text x="750" y="114" class="c sm">selector: app=shop  →  EndpointSlice:</text>
+      <text x="750" y="132" class="c sm mo">10.244.1.21 · 10.244.2.8 · 10.244.2.9</text>
+      <path d="M460 200C520 200 560 210 600 242" class="lg"/><text x="520" y="226" class="sm">③ 다른 노드로도</text>
+      <text x="750" y="180" class="c sm">CNI(Calico, Cilium 등)가 노드 사이를 잇는다</text>
+      <path d="M750 144V164" class="ld"/>
+    </svg></div>
+    <figcaption>① 앱이 <code>shop</code>이라는 이름을 묻으면 CoreDNS가 Service의 가상 IP를 알려 줍니다. ② 그 IP로 보낸 요청은 ③ 노드의 kube-proxy 규칙이 지금 Ready인 Pod 중 하나로 바꿔 보냅니다. Service IP는 어디에도 실제로 존재하지 않는 “규칙 속 주소”라서 ping이 안 되는 게 정상입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>CNI</b>: Pod에 IP를 주고 노드 사이를 이어 주는 네트워크 플러그인. Calico, Cilium, Flannel 등. NetworkPolicy(7강)를 실제로 적용하는 것도 CNI입니다.</li>
+    <li><b>Service 종류</b>
+      <ul class="k">
+        <li><b>ClusterIP</b>(기본): 클러스터 안에서만 쓰는 가상 IP.</li>
+        <li><b>NodePort</b>: 모든 노드의 특정 포트(기본 30000~32767)로 밖에서 들어오게 함.</li>
+        <li><b>LoadBalancer</b>: 클라우드 LB를 자동으로 만들어 붙임(트랙 3).</li>
+        <li><b>Headless</b>(<code>clusterIP: None</code>): 가상 IP 없이 DNS가 Pod IP들을 직접 돌려줌. StatefulSet용.</li>
+      </ul>
+    </li>
+    <li><b>EndpointSlice</b>: Service 뒤에 있는 실제 Pod IP 목록. readiness를 통과한 Pod만 들어갑니다. “Service는 있는데 안 된다”면 이 목록이 비었는지부터 봅니다.</li>
+    <li><b>클러스터 DNS</b>: <code>서비스.네임스페이스.svc.cluster.local</code>. 같은 네임스페이스면 <code>shop</code>만으로 충분합니다.</li>
+    <li><b>세션 고정</b>: Service에 <code>sessionAffinity: ClientIP</code>를 줄 수 있지만, 트랙 1의 5강처럼 외부 세션 저장소가 정답에 가깝습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>Service는 Nginx <code>upstream</code> 블록이나 mod_jk의 <code>balance_workers</code>와 같은 역할입니다. 차이는 목록을 사람이 고치지 않는다는 것입니다. Pod가 Ready가 되면 들어가고, 죽거나 readiness에 실패하면 빠집니다. 예전에 “WAS 증설하고 WEB 설정에 IP 추가하고 reload”하던 일이 통째로 사라집니다. 대신 분배 방식은 단순한 편이라(기본은 무작위에 가까움), 가중치나 정교한 라우팅은 Ingress·Gateway(7강)나 서비스 메시(16강)에서 합니다.</p>
+  </div>
+
+  <h3>명령으로 확인하기</h3>
+  <div class="code nocap"><pre>kubectl get svc shop -o wide
+kubectl get endpointslices -l kubernetes.io/service-name=shop     # 뒤에 붙은 Pod IP
+# 클러스터 안에서 직접 시험해 보기 (일회용 Pod)
+kubectl run net-test --rm -it --image=nicolaka/netshoot -- bash
+  nslookup shop
+  curl -sv http://shop/actuator/health
+  curl -sv http://shop.other-ns.svc.cluster.local/</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>Pod의 <code>/etc/resolv.conf</code>에는 기본으로 <code>ndots:5</code>가 들어 있어서, <code>api.partner.com</code> 같은 외부 이름을 찾을 때 클러스터 검색 도메인을 몇 번 먼저 붙여 보고 나서야 진짜 이름을 묻습니다. 외부 API를 아주 많이 부르는 앱에서 DNS 지연과 CoreDNS 부하로 나타납니다. 외부 주소 끝에 점을 붙이거나(<code>api.partner.com.</code>) Pod의 <code>dnsConfig</code>로 ndots를 낮추면 줄어듭니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
+    <tr><td>Service로 연결 거부·타임아웃</td><td>EndpointSlice가 비어 있음(라벨 불일치, Ready Pod 없음)</td><td><code>get endpointslices</code>, Pod 라벨과 readiness</td></tr>
+    <tr><td>이름을 못 찾음 (UnknownHost)</td><td>네임스페이스 다름, CoreDNS 이상</td><td>FQDN으로 재시도, <code>kube-system</code>의 CoreDNS Pod</td></tr>
+    <tr><td>targetPort로 안 붙음</td><td>Service의 targetPort와 컨테이너 포트 불일치</td><td><code>get svc -o yaml</code>, 컨테이너 리슨 포트</td></tr>
+    <tr><td>다른 노드의 Pod와만 통신 안 됨</td><td>CNI 이상, 노드 간 방화벽</td><td>CNI Pod 상태, 노드 간 필요한 포트</td></tr>
+    <tr><td>외부 API 호출이 간헐적으로 느림</td><td>DNS ndots, CoreDNS 과부하</td><td>CoreDNS 지표, resolv.conf</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
