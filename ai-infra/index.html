@@ -208,6 +208,92 @@
     <tr><td>한국어 요청만 비용이 큼</td><td>토크나이저 효율 차이</td><td>같은 문장의 토큰 수 비교</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 3강 ============ -->
+<article id="a3" data-num="3" data-part="2부 · GPU와 서빙" data-short="GPU 인프라" data-desc="GPU와 HBM, NVLink, 드라이버와 CUDA, 쿠버네티스 GPU, MIG">
+  <p class="part">2부 · GPU와 서빙</p>
+  <h2><span class="num">3</span>GPU 인프라</h2>
+  <p class="lede">GPU 서버는 비싸고, 전기를 많이 먹고, 드라이버 하나로 전체가 멈추는 까다로운 장비입니다. 운영자가 알아야 할 것은 세 가지입니다. <b>메모리(HBM)가 얼마인가, GPU끼리 얼마나 빨리 이어지나, 소프트웨어 층(드라이버·CUDA·런타임)이 어떻게 맞물리나.</b></p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 350" role="img" aria-label="GPU 서버 한 대의 구조: CPU와 메모리, PCIe 스위치, GPU 여덟 장이 NVLink로 서로 연결되고, 각 GPU에 HBM 메모리가 붙는다. 오른쪽은 드라이버부터 서빙 엔진까지 소프트웨어 층과 쿠버네티스 연결">
+      <rect x="20" y="20" width="600" height="310" rx="14" class="zn"/>
+      <text x="36" y="46" class="bd">GPU 서버 1대 (8 GPU 예)</text>
+      <rect x="40" y="62" width="170" height="54" rx="6" class="n"/><text x="125" y="84" class="c">CPU · 시스템 메모리</text><text x="125" y="104" class="c sm">전처리 · 모델 적재</text>
+      <rect x="230" y="62" width="170" height="54" rx="6" class="n"/><text x="315" y="84" class="c">NVMe 로컬 디스크</text><text x="315" y="104" class="c sm">모델 파일 캐시</text>
+      <rect x="420" y="62" width="180" height="54" rx="6" class="n"/><text x="510" y="84" class="c">고속 NIC</text><text x="510" y="104" class="c sm">서버 간 (학습·대형 모델)</text>
+      <rect x="40" y="130" width="560" height="26" rx="4" class="zp"/><text x="320" y="148" class="c sm" style="fill:var(--ink)">PCIe 스위치 — CPU·디스크·NIC ↔ GPU</text>
+      <g>
+        <rect x="40"  y="172" width="128" height="70" rx="6" class="ne"/><text x="104" y="198" class="c w bd">GPU 0</text><text x="104" y="220" class="c w" style="font-size:11px">HBM 80~190 GB</text>
+        <rect x="184" y="172" width="128" height="70" rx="6" class="ne"/><text x="248" y="198" class="c w bd">GPU 1</text>
+        <rect x="328" y="172" width="128" height="70" rx="6" class="ne"/><text x="392" y="198" class="c w bd">GPU 2</text>
+        <rect x="472" y="172" width="128" height="70" rx="6" class="ne"/><text x="536" y="198" class="c w bd">GPU 3</text>
+        <text x="320" y="262" class="c sm">… GPU 4~7</text>
+      </g>
+      <rect x="40" y="276" width="560" height="34" rx="6" class="kb"/><text x="320" y="298" class="kt">NVLink · NVSwitch — GPU끼리 PCIe보다 훨씬 빠르게 직결</text>
+      <text x="320" y="324" class="c sm">큰 모델을 여러 GPU에 나눠 올릴 때(텐서 병렬) 이 대역폭이 속도를 정한다</text>
+
+      <rect x="660" y="20" width="320" height="310" rx="14" class="zg"/>
+      <text x="676" y="46" class="bd">소프트웨어 층 (아래에서 위로)</text>
+      <rect x="680" y="270" width="280" height="40" rx="6" class="n"/><text x="820" y="295" class="c">GPU 드라이버 (커널 모듈)</text>
+      <rect x="680" y="222" width="280" height="40" rx="6" class="n"/><text x="820" y="247" class="c">컨테이너 툴킷 (런타임 연결)</text>
+      <rect x="680" y="174" width="280" height="40" rx="6" class="n"/><text x="820" y="199" class="c">디바이스 플러그인 · DRA</text>
+      <rect x="680" y="126" width="280" height="40" rx="6" class="n"/><text x="820" y="151" class="c">컨테이너 안: CUDA · 라이브러리</text>
+      <rect x="680" y="78"  width="280" height="40" rx="6" class="ne"/><text x="820" y="103" class="c w bd">서빙 엔진 (vLLM 등)</text>
+      <text x="820" y="66" class="c sm">GPU Operator가 아래 3층을 설치·관리</text>
+    </svg></div>
+    <figcaption>추론 서버는 대부분 GPU 1~8장짜리 서버 한 대 안에서 끝납니다. 모델이 GPU 한 장 메모리에 들어가면 그대로, 안 들어가면 같은 서버의 여러 장에 나눠 올립니다. 그래서 추론에서는 서버 간 네트워크보다 <b>GPU 메모리 크기와 서버 내 연결</b>이 먼저입니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>HBM</b>: GPU에 붙은 고대역폭 메모리. 모델 가중치와 KV 캐시가 여기 올라갑니다. 데이터센터 GPU는 세대에 따라 80 GB급에서 180 GB 이상까지 있고, <b>“이 모델이 몇 장에 들어가나”</b>가 GPU 선택의 첫 질문입니다.</li>
+    <li><b>드라이버와 CUDA 호환</b>: 호스트에는 드라이버만, CUDA 라이브러리는 컨테이너 이미지 안에. 컨테이너의 CUDA 버전이 호스트 드라이버가 지원하는 범위 안이어야 합니다. 드라이버 업그레이드는 노드 재부팅이 필요한 계획 작업입니다.</li>
+    <li><b>쿠버네티스에서 GPU</b>: 디바이스 플러그인이 노드의 GPU를 <code>nvidia.com/gpu</code> 같은 자원으로 알리고, Pod는 <code>limits</code>로 요청합니다. GPU는 CPU처럼 쪼개 쓰지 않고 <b>정수 단위</b>로 할당됩니다. 최근에는 DRA(Dynamic Resource Allocation, 쿠버네티스 1.34에서 GA)로 GPU 종류·속성을 골라 요청하는 방식이 넓어지고 있습니다.</li>
+    <li><b>GPU 쪼개기</b>: MIG(일부 데이터센터 GPU를 최대 7개의 독립 인스턴스로 하드웨어 분할), 타임 슬라이싱(시간 나눠 쓰기, 격리 약함). 작은 모델·개발용에 유용합니다.</li>
+    <li><b>GPU Operator</b>: 드라이버, 컨테이너 툴킷, 디바이스 플러그인, 모니터링(DCGM exporter)을 쿠버네티스 방식으로 한 번에 설치·관리하는 오퍼레이터(트랙 2의 16강).</li>
+    <li><b>전력과 냉각</b>: GPU 서버 한 대가 수 kW~10 kW 이상을 씁니다. 온프렘 도입 시 상면당 전력·냉각 용량이 서버 대수보다 먼저 한계에 닿는 경우가 많습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>미들웨어와 비교</strong>
+    <p>WAS 서버는 CPU와 메모리를 조금씩 늘려 가며 증설할 수 있었고, 한 대가 죽어도 남은 서버로 버텼습니다. GPU는 <b>단위가 크고 비쌉니다</b>. 한 대에 수억 원, 조달에 수개월, 모델 하나가 GPU 여러 장을 통째로 씁니다. 그래서 “넉넉하게 여유를 두자”가 어렵고, 사용률을 높이는 일(배칭, 공유, 스케줄링)이 곧 비용 관리입니다. JDK 버전과 WAS 버전의 궁합을 맞추던 일이 <b>드라이버 · CUDA · 서빙 엔진 버전 궁합</b>으로 바뀝니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">GPU 1장을 쓰는 Pod (디바이스 플러그인 방식)</div><pre>apiVersion: v1
+kind: Pod
+metadata: { name: llm-8b }
+spec:
+  nodeSelector: { gpu.type: l40s }          # 노드 라벨로 GPU 종류 고정 (예)
+  tolerations:
+    - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }  # GPU 노드 전용
+  containers:
+    - name: server
+      image: registry.example/vllm-openai:pinned
+      resources:
+        limits: { nvidia.com/gpu: 1 }        # 정수 단위
+      volumeMounts: [{ name: shm, mountPath: /dev/shm }]
+  volumes:
+    - { name: shm, emptyDir: { medium: Memory, sizeLimit: 8Gi } }   # 엔진의 공유 메모리</pre></div>
+
+  <div class="code"><div class="cap">노드에서 먼저 보는 명령</div><pre>nvidia-smi                               # GPU별 메모리·사용률·온도·프로세스
+nvidia-smi topo -m                       # GPU 사이 연결 (NVLink인지 PCIe인지)
+nvidia-smi -q -d ECC,PERFORMANCE         # 메모리 오류, 전력·온도 제한 여부
+kubectl describe node gpu-01 | grep -A5 Allocatable   # 쿠버네티스가 아는 GPU 수</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>GPU 노드를 받으면 첫날 할 일은 <b>DCGM exporter로 GPU 지표를 Prometheus에 넣는 것</b>(트랙 4의 2강)입니다. GPU 사용률, 메모리, 온도, 전력, XID 오류. 특히 XID 오류(드라이버가 보고하는 GPU 하드웨어·드라이버 오류 코드)는 노드 장애의 전조라 알림을 걸어 둡니다.</p>
+  </div>
+
+  <h3>자주 겪는 문제와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>Pod가 Pending (GPU 부족)</td><td>남은 GPU 없음, 디바이스 플러그인 미동작</td><td>노드 Allocatable, 플러그인 Pod 로그</td></tr>
+    <tr><td>컨테이너에서 GPU를 못 찾음</td><td>드라이버·CUDA 버전 불일치, 툴킷 미설치</td><td>컨테이너 안 nvidia-smi, 드라이버 버전</td></tr>
+    <tr><td>성능이 다른 노드보다 낮음</td><td>전력·온도 제한(스로틀링), PCIe 연결</td><td>nvidia-smi 성능 상태, topo</td></tr>
+    <tr><td>노드가 갑자기 GPU 하나를 잃음</td><td>하드웨어 오류(XID), ECC 오류</td><td>커널 로그의 XID, ECC 카운터</td></tr>
+    <tr><td>모델 로딩에 수 분</td><td>원격 스토리지에서 수십 GB 내려받기</td><td>로컬 NVMe 캐시, 미리 받아 두기</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
