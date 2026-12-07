@@ -483,6 +483,75 @@ dumps/    : 14일 후 삭제        # 트랙 1의 8강 덤프 보관용</pre></d
     <tr><td>복구해 보니 예상보다 오래 걸림</td><td>복구 연습 부재</td><td>정기 복구 훈련, 소요 시간 기록</td></tr>
   </tbody></table></div>
 </article>
+
+<!-- ============ 7강 ============ -->
+<article id="c7" data-num="7" data-part="4부 · 권한과 플랫폼" data-short="IAM" data-desc="사용자·역할·정책, 최소 권한, 키 없는 인증, 감사 로그">
+  <p class="part">4부 · 권한과 플랫폼</p>
+  <h2><span class="num">7</span>IAM: 클라우드의 새 방화벽</h2>
+  <p class="lede">온프렘의 보안 경계가 네트워크였다면, 클라우드의 경계는 <b>신원(identity)</b>입니다. 콘솔이든 CLI든 서버 안의 프로그램이든 모두 API를 부르고, 그 API는 “누가 무엇을 어디에 할 수 있나”를 정한 IAM 정책으로만 열립니다.</p>
+
+  <figure class="dg"><div class="sc">
+    <svg class="d" viewBox="0 0 1000 300" role="img" aria-label="사람은 SSO로 역할을 받아 임시 자격 증명을 쓰고, 서버와 Pod도 역할을 받아 임시 자격 증명을 쓴다. 정책이 허용한 동작만 자원에 할 수 있고 모든 호출은 감사 로그에 남는다">
+      <rect x="20" y="40" width="190" height="60" rx="8" class="n"/><text x="115" y="66" class="c bd">사람</text><text x="115" y="86" class="c sm">회사 SSO 로그인</text>
+      <rect x="20" y="130" width="190" height="60" rx="8" class="n"/><text x="115" y="156" class="c bd">서버 · Pod</text><text x="115" y="176" class="c sm">인스턴스·Pod 신원</text>
+      <rect x="290" y="80" width="200" height="76" rx="8" class="ne"/><text x="390" y="108" class="c bd w">역할 (Role)</text><text x="390" y="130" class="c w" style="font-size:11.5px">임시 자격 증명 · 1시간</text>
+      <path d="M210 70L288 104" class="l"/><path d="M210 160L288 134" class="l"/>
+      <rect x="560" y="60" width="200" height="120" rx="8" class="zp"/>
+      <text x="576" y="84" class="bd">정책 (Policy)</text>
+      <text x="576" y="110" class="sm mo">Allow s3:GetObject</text>
+      <text x="576" y="130" class="sm mo">  on uploads/*</text>
+      <text x="576" y="150" class="sm mo">Deny 그 밖 전부(기본)</text>
+      <path d="M490 118H558" class="l"/>
+      <rect x="820" y="60" width="160" height="56" rx="8" class="n"/><text x="900" y="93" class="c">버킷 · DB · 서버</text>
+      <path d="M760 100L818 90" class="lg"/>
+      <rect x="560" y="210" width="420" height="56" rx="8" class="zg"/><text x="770" y="235" class="c bd">감사 로그</text><text x="770" y="255" class="c sm">누가 · 언제 · 어떤 API를 · 어디서 · 성공/실패</text>
+      <path d="M770 180V208" class="ld"/>
+      <text x="20" y="240" class="sm hot">오래 쓰는 액세스 키를 코드·서버에 두지 않는다</text>
+      <text x="20" y="262" class="sm">사람도 프로그램도 역할을 빌려 쓰고 곧 만료</text>
+    </svg></div>
+    <figcaption>기본은 전부 거부이고, 정책이 허용한 것만 됩니다. 사람과 프로그램 모두 고정 키 대신 <b>역할을 잠깐 빌려</b> 임시 자격 증명을 받습니다. 그리고 모든 호출이 감사 로그에 남아, 사고가 나면 누가 무엇을 했는지 되짚을 수 있습니다.</figcaption>
+  </figure>
+
+  <h3>핵심 개념</h3>
+  <ul class="k">
+    <li><b>주체·동작·자원·조건</b>: 정책의 문법은 “누가(Principal) 무엇을(Action) 어디에(Resource) 어떤 조건에서(Condition) 허용/거부”입니다. 명시적 거부는 어떤 허용보다 우선합니다.</li>
+    <li><b>최소 권한</b>: 필요한 동작과 자원만. 처음엔 넓게 주고 나중에 줄이겠다는 계획은 대개 지켜지지 않습니다. 접근 분석 도구로 실제 사용한 권한만 남기는 방식이 현실적입니다.</li>
+    <li><b>사람의 접근</b>: 개인별 IAM 사용자 대신 회사 SSO(IdP)와 연동해 역할로 들어옵니다. 루트(최상위) 계정은 MFA를 걸고 금고에 넣어 둡니다.</li>
+    <li><b>프로그램의 접근</b>: 서버는 인스턴스 역할, 쿠버네티스 Pod는 워크로드 신원(EKS Pod Identity·IRSA, GKE Workload Identity, AKS Workload Identity)으로 역할을 받습니다. 액세스 키를 환경 변수나 설정 파일에 넣는 것은 피합니다.</li>
+    <li><b>계정 분리와 가드레일</b>: 운영·개발을 다른 계정으로 나누고, 조직 단위 정책(SCP 등)으로 “서울 외 리전 사용 금지”, “감사 로그 끄기 금지” 같은 넘을 수 없는 선을 긋습니다.</li>
+  </ul>
+
+  <div class="cmp"><strong>온프렘과 비교</strong>
+    <p>온프렘의 권한은 층마다 따로였습니다. 서버 OS 계정과 sudo, DB 계정, WAS 관리 콘솔 계정, 네트워크 장비 계정을 각각 관리했고, 퇴사자가 생기면 목록을 들고 다니며 지웠죠. 클라우드는 이것들이 <b>IAM 한 곳으로 모입니다</b>. 그만큼 IAM 하나가 뚫리면 전부가 뚫린다는 뜻이기도 합니다. 온프렘에서 “방화벽 안이니 안전하다”는 가정이 통했다면, 클라우드에서는 그 자리를 신원과 MFA가 대신합니다.</p>
+  </div>
+
+  <h3>설정 예시</h3>
+  <div class="code"><div class="cap">WAS가 업로드 폴더에만 읽기·쓰기 (정책 예시)</div><pre>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:GetObject", "s3:PutObject"],
+    "Resource": "arn:aws:s3:::shop-prod-files/uploads/*"
+  }]
+}</pre></div>
+  <div class="code"><div class="cap">점검 (AWS CLI 예)</div><pre>aws sts get-caller-identity                        # 지금 나는 누구로 호출하나
+aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:role/was \
+  --action-names s3:DeleteObject --resource-arns arn:aws:s3:::shop-prod-files/uploads/a.png
+# 감사 로그에서 최근 삭제 API 찾기
+aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=DeleteBucket</pre></div>
+
+  <div class="memo"><strong>현장 메모</strong>
+    <p>클라우드 사고 보고서에서 가장 자주 나오는 문장은 “<b>깃 저장소에 올라간 액세스 키</b>”입니다. 공개 저장소에 키가 올라가면 몇 분 안에 자동 스캐너가 찾아 채굴 서버를 띄웁니다. 키를 쓰지 않는 구조(역할)가 최선이고, 어쩔 수 없다면 키 스캐너와 비용 알림을 함께 겁니다.</p>
+  </div>
+
+  <h3>자주 나는 장애와 확인 순서</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>확인할 것</th></tr></thead><tbody>
+    <tr><td>AccessDenied</td><td>정책 누락, 명시적 거부, 조직 정책</td><td>감사 로그의 에러 상세, 정책 시뮬레이터</td></tr>
+    <tr><td>Pod가 클라우드 API를 못 부름</td><td>워크로드 신원 미연결</td><td>ServiceAccount와 역할 연결(트랙 2의 10강)</td></tr>
+    <tr><td>모르는 리전에 서버가 생김</td><td>키 유출</td><td>키 즉시 비활성, 감사 로그, 리전 제한 가드레일</td></tr>
+    <tr><td>퇴사자가 여전히 접근</td><td>개별 IAM 사용자·키 잔존</td><td>SSO 일원화, 장기 키 목록</td></tr>
+  </tbody></table></div>
+</article>
 </main>
 </div>
 <script src="../assets/site.js"></script>
