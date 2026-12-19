@@ -69,10 +69,10 @@
 
       <rect x="560" y="80" width="170" height="66" rx="8" class="n"/>
       <text x="645" y="108" class="c bd">WAS 1</text>
-      <text x="645" y="128" class="c sm">JVM · Tomcat / JEUS</text>
+      <text x="645" y="128" class="c sm">Tomcat · JEUS · WebLogic</text>
       <rect x="560" y="220" width="170" height="66" rx="8" class="n"/>
       <text x="645" y="248" class="c bd">WAS 2</text>
-      <text x="645" y="268" class="c sm">JVM · Tomcat / JEUS</text>
+      <text x="645" y="268" class="c sm">Tomcat · JEUS · WebLogic</text>
       <rect x="840" y="150" width="130" height="56" rx="8" class="n"/>
       <text x="905" y="183" class="c bd">DB</text>
 
@@ -153,10 +153,10 @@
 
       <rect x="570" y="100" width="160" height="64" rx="8" class="n"/>
       <text x="650" y="128" class="c bd">WAS 1</text>
-      <text x="650" y="148" class="c sm">Tomcat · JEUS</text>
+      <text x="650" y="148" class="c sm">Tomcat · JEUS · WebLogic</text>
       <rect x="570" y="256" width="160" height="64" rx="8" class="n"/>
       <text x="650" y="284" class="c bd">WAS 2</text>
-      <text x="650" y="304" class="c sm">Tomcat · JEUS</text>
+      <text x="650" y="304" class="c sm">Tomcat · JEUS · WebLogic</text>
       <path d="M650 164V256" class="ld"/>
       <text x="660" y="214" class="sm">세션 공유</text>
       <text x="650" y="348" class="c sm">JSP·서블릿·비즈니스 로직</text>
@@ -197,12 +197,19 @@
         <li>확장·격리: 느린 쪽(대개 WAS)만 늘리고, WAS 한 대가 죽어도 WEB이 나머지로 보냅니다. 점검 페이지도 WEB에서 띄웁니다.</li>
       </ul>
     </li>
-    <li><b>국내 현장</b>: 공공기관·금융권은 WebtoB + JEUS 조합이 흔하고, 민간·클라우드 환경은 Nginx + Tomcat(또는 Spring Boot 내장 Tomcat)이 많습니다. 원리는 같고 설정 파일과 명령어 이름이 다릅니다.</li>
+    <li><b>국내 현장</b>: 공공기관·금융권은 WebtoB + JEUS 조합이 흔하고, 금융·대기업 계열에는 Apache + WebLogic(오라클) 조합도 많으며, 민간·클라우드 환경은 Nginx + Tomcat(또는 Spring Boot 내장 Tomcat)이 많습니다. 원리는 같고 설정 파일과 명령어 이름이 다릅니다.</li>
+    <li><b>Apache + WebLogic 짚을 것</b>
+      <ul class="k">
+        <li>WebLogic은 <b>관리 서버</b>(Admin Server, 보통 7001, 콘솔과 설정 담당)와 실제 앱이 도는 <b>매니지드 서버</b>(예: 8001, 8002…)로 나뉩니다. Apache가 보내는 곳은 매니지드 서버입니다. 관리 서버가 죽어도 매니지드 서버는 계속 서비스합니다.</li>
+        <li>세션 고정은 플러그인이 알아서 합니다. WebLogic의 <code>JSESSIONID</code> 뒤에는 <code>!primary서버ID!secondary서버ID</code>가 붙어 있어, 플러그인이 primary로 보내고 primary가 죽으면 세션 복제본이 있는 secondary로 보냅니다. Tomcat의 jvmRoute 설정(6강)에 해당하는 일을 쿠키가 대신합니다.</li>
+        <li><code>WebLogicCluster</code>에 적은 목록은 처음 접속용이고, <code>DynamicServerList ON</code>(기본)이면 실제 구성원 목록은 WebLogic에게서 받아 갱신합니다.</li>
+      </ul>
+    </li>
   </ul>
 
-  <h4>WEB과 WAS를 잇는 세 가지 방식</h4>
+  <h4>WEB과 WAS를 잇는 네 가지 방식</h4>
   <figure class="dg"><div class="sc">
-    <svg class="d" viewBox="0 0 1000 250" role="img" aria-label="Apache와 Tomcat은 AJP 8009, Nginx와 Tomcat은 HTTP 8080, WebtoB와 JEUS는 JEUS가 먼저 WebtoB 9900 포트에 접속하는 역방향 구조">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="Apache와 Tomcat은 AJP 8009, Nginx와 Tomcat은 HTTP 8080, WebtoB와 JEUS는 JEUS가 먼저 WebtoB 9900 포트에 접속하는 역방향 구조, Apache와 WebLogic은 mod_wl 플러그인으로 매니지드 서버 포트에 HTTP로 연결">
       <text x="20" y="50" class="bd">Apache + Tomcat</text>
       <rect x="200" y="20" width="160" height="50" rx="8" class="n"/><text x="280" y="50" class="c">Apache</text>
       <path d="M360 45H558" class="l"/><text x="460" y="37" class="c sm lb">AJP 8009 (mod_jk)</text>
@@ -224,8 +231,15 @@
       <rect x="560" y="170" width="160" height="50" rx="8" class="ne"/><text x="640" y="200" class="c w bd">JEUS</text>
       <text x="745" y="191" class="sm">WAS가 WEB에 붙는 역방향 구조</text>
       <text x="745" y="211" class="sm hot">WEB 재기동 후 WAS 재접속 확인</text>
+
+      <text x="20" y="285" class="bd">Apache + WebLogic</text>
+      <rect x="200" y="255" width="160" height="50" rx="8" class="n"/><text x="280" y="285" class="c">Apache</text>
+      <path d="M360 280H558" class="l"/><text x="460" y="272" class="c sm lb">HTTP 8001 (mod_wl)</text>
+      <rect x="560" y="255" width="160" height="50" rx="8" class="n"/><text x="640" y="285" class="c">WebLogic</text>
+      <text x="745" y="276" class="sm">오라클 플러그인, 세션 쿠키로 서버 고정</text>
+      <text x="745" y="296" class="sm hot">기본값이 실패 시 재전송 (Idempotent ON)</text>
     </svg></div>
-    <figcaption>WebtoB와 JEUS는 연결 방향이 반대입니다. JEUS가 기동하면서 WebtoB의 JSV 포트(기본 9900)로 미리 연결을 맺어 두고, WebtoB는 그 연결로 요청을 내려보냅니다. 그래서 “WebtoB → JEUS 포트”가 아니라 “JEUS → WebtoB 9900”이 방화벽에 열려 있어야 합니다.</figcaption>
+    <figcaption>WebtoB와 JEUS는 연결 방향이 반대입니다. JEUS가 기동하면서 WebtoB의 JSV 포트(기본 9900)로 미리 연결을 맺어 두고, WebtoB는 그 연결로 요청을 내려보냅니다. 그래서 “WebtoB → JEUS 포트”가 아니라 “JEUS → WebtoB 9900”이 방화벽에 열려 있어야 합니다. Apache + WebLogic은 Apache에 오라클이 주는 <b>WebLogic Proxy Plug-In</b>(<code>mod_wl.so</code>)을 올려 매니지드 서버의 HTTP 포트로 보냅니다. AJP는 쓰지 않습니다.</figcaption>
   </figure>
 
   <h3>설정 예시</h3>
@@ -265,6 +279,20 @@ MyGroup     SVGNAME = jsvg, MinProc = 10, MaxProc = 20
 uri_app     Uri = "/", SvrType = JSV, SvrName = MyGroup
 # 수정 후: wscfl -i http.m  (컴파일)  →  wsdown / wsboot
 # JEUS 웹 커넥션의 registration-id 가 *SERVER 이름(MyGroup)과 같아야 붙는다</pre></div>
+  <div class="code"><div class="cap">Apache + WebLogic (httpd.conf, mod_wl)</div><pre>LoadModule weblogic_module modules/mod_wl.so
+&lt;IfModule weblogic_module&gt;
+    WebLogicCluster 10.0.1.11:8001,10.0.1.12:8001   # 매니지드 서버들 (관리 서버 아님)
+    DynamicServerList ON          # 실제 구성원은 WebLogic에게 받아서 갱신
+    ConnectTimeoutSecs 10         # 연결 시도 전체 한도
+    ConnectRetrySecs 2            # 연결 재시도 간격
+    WLIOTimeoutSecs 300           # 응답 대기 한도 (Nginx의 proxy_read_timeout)
+    Idempotent OFF                # 응답 대기 중 실패 시 다른 서버로 재전송 금지
+&lt;/IfModule&gt;
+&lt;Location /app&gt;
+    SetHandler weblogic-handler   # /app 아래는 전부 WebLogic으로
+&lt;/Location&gt;
+# 확장자로 나누려면: MatchExpression *.jsp
+# 장애 분석 때만: Debug ON, WLLogFile /tmp/wlproxy.log  (운영 상시 켜면 디스크가 참)</pre></div>
 
   <div class="cmp"><strong>미리 보기: 쿠버네티스·클라우드에서는</strong>
     <p>쿠버네티스에서는 WEB의 프록시 규칙이 <b>Ingress·Gateway</b>로, upstream 목록이 <b>Service</b>로, WAS 한 대가 <b>Pod</b> 하나로 바뀝니다(<a href="../kubernetes/index.html#k0">트랙 2 · 0강</a>). 클라우드에서는 DMZ와 내부망이 <b>퍼블릭·프라이빗 서브넷</b>으로, 방화벽이 <b>보안 그룹</b>으로, L4가 <b>매니지드 로드밸런서</b>로 바뀝니다(트랙 3).</p>
@@ -278,6 +306,8 @@ uri_app     Uri = "/", SvrType = JSV, SvrName = MyGroup
   <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
     <tr><td>이미지는 뜨는데 화면(.do, .jsp)만 에러</td><td>WAS 다운, WEB↔WAS 연결 끊김</td><td><code>ps -ef | grep java</code>, <code>ss -lntp</code>로 WAS 포트 LISTEN 확인, WEB error 로그</td></tr>
     <tr><td>WebtoB 재기동 뒤 JEUS 쪽 요청만 실패</td><td>JEUS가 WebtoB에 다시 붙지 못함</td><td><code>wsadmin</code>의 <code>si</code>로 서버 연결 수 확인, JEUS 서버 로그, 9900 포트 방화벽</td></tr>
+    <tr><td>결제·저장 같은 요청이 두 번 처리됨 (Apache + WebLogic)</td><td>mod_wl의 <code>Idempotent</code> 기본값 ON: 응답이 늦거나 끊기면 같은 요청을 다른 서버로 다시 보냄</td><td>Apache error 로그의 failover 기록, 해당 경로에 <code>Idempotent OFF</code>, <code>WLIOTimeoutSecs</code>와 앱 처리 시간 비교</td></tr>
+    <tr><td>WebLogic 한 대를 내렸더니 일부 요청만 한참 걸린 뒤 성공</td><td>플러그인이 죽은 서버에 연결을 시도하다 타임아웃 후 다른 서버로 넘어감</td><td><code>ConnectTimeoutSecs</code>·<code>ConnectRetrySecs</code>, 작업 전 매니지드 서버를 정상 종료(graceful)로 내렸는지</td></tr>
     <tr><td>CSS·이미지가 깨짐</td><td>정적 경로(root/alias) 오류, 파일 권한</td><td>WEB access 로그의 404, 파일 소유자·권한</td></tr>
     <tr><td>앱 로그의 사용자 IP가 전부 같음</td><td>X-Forwarded-For 미전달</td><td>프록시 헤더 설정, RemoteIpValve</td></tr>
     <tr><td>외부에서 WAS 8080이 직접 열림</td><td>방화벽·바인딩 실수</td><td>WAS를 내부 IP에만 바인딩, 방화벽 규칙 점검</td></tr>
