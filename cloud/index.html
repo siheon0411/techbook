@@ -309,7 +309,7 @@ aws ec2 describe-security-groups --group-ids sg-0was --query 'SecurityGroups[].I
   <h3>핵심 개념</h3>
   <ul class="k">
     <li><b>로드밸런서 종류</b>: L7(HTTP 경로·호스트 라우팅, TLS 종료, WAF 연동: ALB, Application Gateway)과 L4(TCP·UDP, 고정 IP, 초고속: NLB). 트랙 1의 WEB 서버가 하던 일 중 상당 부분을 L7 LB가 가져갑니다.</li>
-    <li><b>헬스체크와 드레인</b>: 대상 그룹의 헬스체크가 실패한 인스턴스는 자동 제외, 제외될 때는 연결 드레인 시간(deregistration delay) 동안 처리 중 요청을 마칩니다. 트랙 1의 9강 절차가 LB 설정 두 줄이 됩니다.</li>
+    <li><b>헬스체크와 드레인</b>: 대상 그룹의 헬스체크가 실패한 인스턴스는 자동 제외, 제외될 때는 연결 드레인 시간(deregistration delay) 동안 처리 중 요청을 마칩니다. 트랙 1의 10강 절차가 LB 설정 두 줄이 됩니다.</li>
     <li><b>DNS</b>: Route 53, Azure DNS, Cloud DNS. 가중치·지연시간·장애 조치(failover) 라우팅으로 리전 간 전환이나 점진 이전에 씁니다. TTL이 길면 전환이 늦게 반영됩니다.</li>
     <li><b>VPN vs 전용선</b>: VPN은 빠르게 만들 수 있고 싸지만 인터넷 품질에 영향받습니다. 전용선은 회선 개통에 몇 주가 걸리지만 대역폭과 지연이 안정적입니다. 운영 환경은 전용선 + 백업 VPN 조합이 흔합니다.</li>
     <li><b>VPC 사이 연결</b>: 피어링(일대일), 트랜짓 게이트웨이(허브 하나에 여러 VPC와 온프렘을 연결). VPC가 많아지면 허브 구조가 관리하기 쉽습니다.</li>
@@ -325,7 +325,7 @@ aws ec2 describe-security-groups --group-ids sg-0was --query 'SecurityGroups[].I
   port     = 8080
   protocol = "HTTP"
   vpc_id   = aws_vpc.main.id
-  deregistration_delay = 30                # 트랙 1의 9강 드레인
+  deregistration_delay = 30                # 트랙 1의 10강 드레인
   health_check {
     path                = "/actuator/health/readiness"
     interval            = 10
@@ -382,14 +382,14 @@ aws ec2 describe-security-groups --group-ids sg-0was --query 'SecurityGroups[].I
   <ul class="k">
     <li><b>인스턴스 종류</b>: 범용·컴퓨팅·메모리 최적화 등 계열과 크기로 고릅니다. WAS는 메모리가 넉넉한 범용 계열이 무난하고, 최근에는 ARM 계열이 같은 성능에 더 싼 경우가 많습니다(JDK가 ARM을 지원하므로 Java 앱은 옮기기 쉬운 편).</li>
     <li><b>골든 이미지</b>: OS·JDK·WAS·에이전트를 미리 넣은 이미지(AMI 등). 서버를 뜰 때마다 설치하지 않으니 기동이 빠르고 서버마다 같습니다. 패치는 이미지 재생성 → 순차 교체.</li>
-    <li><b>user data</b>: 서버가 처음 뜰 때 실행하는 스크립트. 환경별 설정 주입, 앱 내려받기 등. 길어지면 Ansible(트랙 1의 12강)로 넘깁니다.</li>
+    <li><b>user data</b>: 서버가 처음 뜰 때 실행하는 스크립트. 환경별 설정 주입, 앱 내려받기 등. 길어지면 Ansible(트랙 1의 13강)로 넘깁니다.</li>
     <li><b>오토스케일링 그룹</b>: min·desired·max, 헬스체크(EC2 상태 또는 LB 헬스체크), 확장 정책(목표 추적, 예약). 교체 배포는 인스턴스 새로고침(rolling) 기능으로 합니다.</li>
     <li><b>서버리스</b>: 함수(Lambda, Functions)나 컨테이너 실행 서비스(Fargate, Cloud Run, Container Apps). 서버·노드 관리가 아예 없고 요청이 없으면 비용도 거의 없습니다. 상시 트래픽이 큰 WAS보다는 배치, 이벤트 처리, 트래픽이 들쭉날쭉한 API에 잘 맞습니다.</li>
     <li><b>스팟 인스턴스</b>: 남는 용량을 크게 할인받는 대신 언제든 회수될 수 있습니다. 상태 없는 워커나 배치에 씁니다(11강).</li>
   </ul>
 
   <div class="cmp"><strong>온프렘과 비교</strong>
-    <p>온프렘에서 서버 한 대는 자산번호가 붙은 장비였고, 장애 나면 원인을 찾아 고쳤습니다. 클라우드에서는 <b>고치기 전에 교체</b>가 기본입니다. 오토스케일링 그룹이 이상한 서버를 지우고 새로 만드니까요. 그래서 트랙 1의 8강 “증거 먼저”를 지키려면, 교체 전에 로그와 덤프가 밖으로 나가 있도록(중앙 로그, 덤프를 오브젝트 저장소로 업로드) 미리 설계해 둬야 합니다. 또 하나, 가상화 계층의 CPU 과할당은 사업자 몫이라 온프렘 VMware에서 신경 쓰던 오버커밋 걱정은 줄어듭니다(단, 일부 저가형 인스턴스는 CPU 크레딧 제한이 있습니다).</p>
+    <p>온프렘에서 서버 한 대는 자산번호가 붙은 장비였고, 장애 나면 원인을 찾아 고쳤습니다. 클라우드에서는 <b>고치기 전에 교체</b>가 기본입니다. 오토스케일링 그룹이 이상한 서버를 지우고 새로 만드니까요. 그래서 트랙 1의 9강 “증거 먼저”를 지키려면, 교체 전에 로그와 덤프가 밖으로 나가 있도록(중앙 로그, 덤프를 오브젝트 저장소로 업로드) 미리 설계해 둬야 합니다. 또 하나, 가상화 계층의 CPU 과할당은 사업자 몫이라 온프렘 VMware에서 신경 쓰던 오버커밋 걱정은 줄어듭니다(단, 일부 저가형 인스턴스는 CPU 크레딧 제한이 있습니다).</p>
   </div>
 
   <h3>설정 예시</h3>
@@ -453,7 +453,7 @@ systemctl start tomcat</pre></div>
     <li><b>블록 스토리지</b>: 크기와 성능(IOPS, 처리량)을 따로 고를 수 있습니다. AZ에 묶여 있어 다른 AZ의 서버에는 못 붙입니다(트랙 2의 8강 “영역 불일치”와 같은 이유).</li>
     <li><b>오브젝트 스토리지</b>: 파일을 키로 저장하는 거대한 저장소. 수명 주기 규칙으로 오래된 것은 더 싼 등급으로 옮기거나 삭제합니다. 공개 설정 실수가 가장 흔한 사고라 계정 단위로 공개 차단을 켭니다.</li>
     <li><b>매니지드 DB</b>: 멀티 AZ(대기 복제본, 장애 조치용), 읽기 복제본(조회 분산), 자동 백업과 시점 복구(PITR). Aurora·AlloyDB 같은 클라우드 전용 엔진은 저장 계층을 따로 두어 복제와 확장이 더 빠릅니다.</li>
-    <li><b>장애 조치와 커넥션 풀</b>: 전환되면 기존 연결은 끊기고 같은 DNS 이름이 새 primary를 가리킵니다. JVM의 DNS 캐시(<code>networkaddress.cache.ttl</code>)가 길면 옛 주소에 계속 붙으려 합니다. 풀의 연결 검증과 짧은 수명(트랙 1의 4강)이 여기서도 중요합니다.</li>
+    <li><b>장애 조치와 커넥션 풀</b>: 전환되면 기존 연결은 끊기고 같은 DNS 이름이 새 primary를 가리킵니다. JVM의 DNS 캐시(<code>networkaddress.cache.ttl</code>)가 길면 옛 주소에 계속 붙으려 합니다. 풀의 연결 검증과 짧은 수명(트랙 1의 5강)이 여기서도 중요합니다.</li>
     <li><b>백업은 복구 연습까지</b>: 자동 백업이 켜져 있어도 복구해 본 적이 없다면 백업이 있다고 말할 수 없습니다. 복구 시간이 곧 RTO입니다(12강).</li>
   </ul>
 
@@ -465,10 +465,10 @@ systemctl start tomcat</pre></div>
   <div class="code"><div class="cap">JVM DNS 캐시 짧게 — 장애 조치 후 새 primary를 빨리 따라가게</div><pre># $JAVA_HOME/conf/security/java.security 또는 기동 옵션
 networkaddress.cache.ttl=30
 # 또는 -Dsun.net.inetaddr.ttl=30  (구형 방식)
-# 커넥션 풀: 끊긴 연결을 빨리 버리도록 검증·수명 설정 (트랙 1의 4강)</pre></div>
+# 커넥션 풀: 끊긴 연결을 빨리 버리도록 검증·수명 설정 (트랙 1의 5강)</pre></div>
   <div class="code"><div class="cap">오브젝트 저장소 수명 주기 (개념)</div><pre>uploads/  : 30일 후 저빈도 등급, 365일 후 보관 등급
 logs/     : 90일 후 삭제
-dumps/    : 14일 후 삭제        # 트랙 1의 8강 덤프 보관용</pre></div>
+dumps/    : 14일 후 삭제        # 트랙 1의 9강 덤프 보관용</pre></div>
 
   <div class="memo"><strong>현장 메모</strong>
     <p>매니지드 DB의 <b>유지보수 시간</b>을 꼭 운영 비수기로 정해 두세요. 기본값이 한국 시간 낮일 수 있습니다. 그리고 블록 디스크의 성능은 크기에 비례하는 종류가 있어서, “용량은 남는데 느리다”면 디스크를 키우거나 성능을 따로 사는 타입으로 바꿔야 할 수 있습니다.</p>
@@ -630,7 +630,7 @@ aws eks create-pod-identity-association --cluster-name prod \
 <article id="c9" data-num="9" data-part="5부 · 운영" data-short="Terraform과 IaC" data-desc="인프라를 코드로: plan과 apply, 상태 파일, 모듈, 협업">
   <p class="part">5부 · 운영</p>
   <h2><span class="num">9</span>Terraform: 인프라를 코드로</h2>
-  <p class="lede">콘솔에서 클릭으로 만든 인프라는 <b>누가, 왜, 어떻게 만들었는지</b> 남지 않습니다. Terraform은 VPC, 서브넷, 보안 그룹, LB, DB를 코드로 적고, 변경 전에 무엇이 바뀔지 보여 준 뒤 적용합니다. 트랙 1의 12강 Ansible이 서버 안을 맞췄다면, Terraform은 서버 바깥을 만듭니다.</p>
+  <p class="lede">콘솔에서 클릭으로 만든 인프라는 <b>누가, 왜, 어떻게 만들었는지</b> 남지 않습니다. Terraform은 VPC, 서브넷, 보안 그룹, LB, DB를 코드로 적고, 변경 전에 무엇이 바뀔지 보여 준 뒤 적용합니다. 트랙 1의 13강 Ansible이 서버 안을 맞췄다면, Terraform은 서버 바깥을 만듭니다.</p>
 
   <figure class="dg"><div class="sc">
     <svg class="d" viewBox="0 0 1000 280" role="img" aria-label="Terraform 코드와 상태 파일, 실제 클라우드를 비교해 plan으로 변경 목록을 보여 주고, 리뷰 후 apply로 적용한다. 상태 파일은 원격 저장소에 잠금과 함께 둔다">
@@ -803,7 +803,7 @@ terraform plan -detailed-exitcode     # 정기 드리프트 점검: 종료 코�
   <ul class="k">
     <li><b>가시성 먼저</b>: 모든 자원에 <code>service</code>, <code>env</code>, <code>owner</code> 태그를 강제합니다. 태그 없는 자원은 만들 수 없게 정책으로 막는 곳도 많습니다. 태그가 있어야 “어느 서비스가 얼마”를 볼 수 있습니다.</li>
     <li><b>낭비의 단골</b>: 꺼지지 않은 개발·테스트 자원, 아무도 안 쓰는 디스크와 스냅샷, 과하게 큰 인스턴스(CPU 10% 미만), 붙어 있지 않은 고정 IP, 무기한 보관되는 로그.</li>
-    <li><b>적정 크기(right-sizing)</b>: 2~4주 사용량을 보고 한 단계 작게. WAS는 메모리가 기준이라 CPU만 보고 줄이면 OOM이 납니다(트랙 1의 3강).</li>
+    <li><b>적정 크기(right-sizing)</b>: 2~4주 사용량을 보고 한 단계 작게. WAS는 메모리가 기준이라 CPU만 보고 줄이면 OOM이 납니다(트랙 1의 4강).</li>
     <li><b>약정과 스팟</b>: 늘 켜져 있는 기본 부하는 약정(예약 인스턴스, Savings Plans 등), 들쭉날쭉한 부분은 온디맨드, 중단돼도 되는 작업은 스팟.</li>
     <li><b>예산과 이상 탐지</b>: 계정·서비스별 예산 알림과 비용 이상 탐지를 켭니다. 키 유출 채굴이나 잘못된 반복 호출을 며칠이 아니라 몇 시간 안에 잡을 수 있습니다.</li>
     <li><b>단위 비용</b>: 총액보다 “주문 1건당 인프라 비용”, “사용자 1명당 비용” 같은 단위 비용을 추적하면 성장과 낭비를 구분할 수 있습니다.</li>

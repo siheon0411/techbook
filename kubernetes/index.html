@@ -45,7 +45,7 @@
     <dl>
       <dt>17강</dt><dd>도입 1강 + 컨테이너 2강 + 쿠버네티스 14강</dd>
       <dt>강의마다</dt><dd>구조도, 미들웨어와 비교, 설정, 장애 확인표</dd>
-      <dt>선수 과목</dt><dd>트랙 1의 1~9강</dd>
+      <dt>선수 과목</dt><dd>트랙 1의 1~10강</dd>
     </dl>
   </section>
 
@@ -124,10 +124,10 @@
 
   <h3>핵심 개념</h3>
   <ul class="k">
-    <li><b>같은 것</b>: 요청 흐름(앞단 프록시 → 분배 → 앱 인스턴스), JVM 튜닝(트랙 1의 3강), 스레드·커넥션 풀(4강), 로그와 덤프 읽는 법(6·8강)은 그대로입니다. Pod 안에서 도는 건 여전히 Tomcat이고 JVM입니다.</li>
+    <li><b>같은 것</b>: 요청 흐름(앞단 프록시 → 분배 → 앱 인스턴스), JVM 튜닝(트랙 1의 4강), 스레드·커넥션 풀(5강), 로그와 덤프 읽는 법(6·8강)은 그대로입니다. Pod 안에서 도는 건 여전히 Tomcat이고 JVM입니다.</li>
     <li><b>달라지는 것</b>: 서버에 이름을 붙이고 아끼던 방식(“was3번 서버”)에서, 언제든 지워지고 새로 생기는 인스턴스를 다루는 방식으로 바뀝니다. IP는 고정되지 않고, 서버에 들어가 파일을 고치는 일은 없어집니다.</li>
     <li><b>운영자의 일</b>: 서버 작업에서 <b>YAML 리뷰, 자원 설계, 장애 시 상태 해석</b>으로 옮겨 갑니다. “왜 Pending인가”, “왜 Ready가 안 되나”를 읽는 능력이 예전의 “왜 502인가”와 같은 자리에 섭니다.</li>
-    <li><b>안 바뀌는 책임</b>: 쿠버네티스는 죽은 Pod를 다시 띄우지만, 왜 죽었는지는 알려주지 않습니다. 원인 분석은 여전히 사람 몫이고, 자동 재시작 때문에 증거가 더 빨리 사라진다는 점(트랙 1의 8강)을 기억하세요.</li>
+    <li><b>안 바뀌는 책임</b>: 쿠버네티스는 죽은 Pod를 다시 띄우지만, 왜 죽었는지는 알려주지 않습니다. 원인 분석은 여전히 사람 몫이고, 자동 재시작 때문에 증거가 더 빨리 사라진다는 점(트랙 1의 9강)을 기억하세요.</li>
   </ul>
 
   <h3>한 장 대응표</h3>
@@ -195,7 +195,7 @@
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
-    <p>VM 한 대에 WAS 두 개를 띄우던 시절에는 두 WAS가 메모리와 CPU를 서로 뺏어도 막을 방법이 마땅치 않았습니다. 컨테이너는 cgroup으로 각자의 몫을 강제합니다. 대신 트랙 1의 3강에서 본 “힙 + 힙 밖” 계산이 훨씬 중요해집니다. VM에서는 여유 메모리로 버티던 것이 컨테이너에서는 상한에 닿는 순간 바로 죽습니다.</p>
+    <p>VM 한 대에 WAS 두 개를 띄우던 시절에는 두 WAS가 메모리와 CPU를 서로 뺏어도 막을 방법이 마땅치 않았습니다. 컨테이너는 cgroup으로 각자의 몫을 강제합니다. 대신 트랙 1의 4강에서 본 “힙 + 힙 밖” 계산이 훨씬 중요해집니다. VM에서는 여유 메모리로 버티던 것이 컨테이너에서는 상한에 닿는 순간 바로 죽습니다.</p>
   </div>
 
   <h3>명령으로 확인하기</h3>
@@ -420,7 +420,7 @@ kubectl api-resources | head -30              # 이 클러스터가 아는 객�
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
-    <p>트랙 1의 9강에서 손으로 하던 “LB에서 제외 → 드레인 → 종료 → 기동 → 헬스체크 → 투입”이 Pod 생명주기에 그대로 들어 있습니다. readinessProbe가 LB 헬스체크, preStop과 유예 시간이 드레인, startupProbe가 “기동 로그에 Server startup이 찍힐 때까지 기다리기”입니다. 다른 점은 livenessProbe라는 <b>자동 재기동 장치</b>가 하나 더 있다는 것이고, 이걸 잘못 설정하면 멀쩡한 WAS를 GC 한 번에 죽입니다.</p>
+    <p>트랙 1의 10강에서 손으로 하던 “LB에서 제외 → 드레인 → 종료 → 기동 → 헬스체크 → 투입”이 Pod 생명주기에 그대로 들어 있습니다. readinessProbe가 LB 헬스체크, preStop과 유예 시간이 드레인, startupProbe가 “기동 로그에 Server startup이 찍힐 때까지 기다리기”입니다. 다른 점은 livenessProbe라는 <b>자동 재기동 장치</b>가 하나 더 있다는 것이고, 이걸 잘못 설정하면 멀쩡한 WAS를 GC 한 번에 죽입니다.</p>
   </div>
 
   <h3>설정 예시</h3>
@@ -618,7 +618,7 @@ kubectl scale deploy/shop --replicas=6</pre></div>
     </li>
     <li><b>EndpointSlice</b>: Service 뒤에 있는 실제 Pod IP 목록. readiness를 통과한 Pod만 들어갑니다. “Service는 있는데 안 된다”면 이 목록이 비었는지부터 봅니다.</li>
     <li><b>클러스터 DNS</b>: <code>서비스.네임스페이스.svc.cluster.local</code>. 같은 네임스페이스면 <code>shop</code>만으로 충분합니다.</li>
-    <li><b>세션 고정</b>: Service에 <code>sessionAffinity: ClientIP</code>를 줄 수 있지만, 트랙 1의 5강처럼 외부 세션 저장소가 정답에 가깝습니다.</li>
+    <li><b>세션 고정</b>: Service에 <code>sessionAffinity: ClientIP</code>를 줄 수 있지만, 트랙 1의 6강처럼 외부 세션 저장소가 정답에 가깝습니다.</li>
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
@@ -788,7 +788,7 @@ spec:
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
-    <p>WAS 운영에서 디스크 이야기는 대개 <b>업로드 파일 디렉터리</b>와 <b>NAS 공유</b>였습니다. WAS 두 대가 같은 NAS를 마운트해 업로드 파일을 나눠 썼죠. 쿠버네티스에서도 RWX 볼륨(NFS 기반)으로 같은 구성이 가능하지만, 요즘은 파일을 <b>오브젝트 스토리지(S3 호환)</b>로 보내고 WAS는 디스크 없이 상태 없게 만드는 쪽을 권합니다. 로그 디렉터리는 볼륨 대신 표준출력 + 수집기(트랙 1의 6강 미리 보기)로 바뀝니다.</p>
+    <p>WAS 운영에서 디스크 이야기는 대개 <b>업로드 파일 디렉터리</b>와 <b>NAS 공유</b>였습니다. WAS 두 대가 같은 NAS를 마운트해 업로드 파일을 나눠 썼죠. 쿠버네티스에서도 RWX 볼륨(NFS 기반)으로 같은 구성이 가능하지만, 요즘은 파일을 <b>오브젝트 스토리지(S3 호환)</b>로 보내고 WAS는 디스크 없이 상태 없게 만드는 쪽을 권합니다. 로그 디렉터리는 볼륨 대신 표준출력 + 수집기(트랙 1의 7강 미리 보기)로 바뀝니다.</p>
   </div>
 
   <h3>설정 예시</h3>
@@ -808,7 +808,7 @@ spec:
   accessModes: [ReadWriteOnce]
   storageClassName: fast-retain
   resources: { requests: { storage: 20Gi } }</pre></div>
-  <div class="code"><div class="cap">힙 덤프용 임시 볼륨 (트랙 1의 3·8강과 연결)</div><pre>  volumes:
+  <div class="code"><div class="cap">힙 덤프용 임시 볼륨 (트랙 1의 4·9강과 연결)</div><pre>  volumes:
   - name: dumps
     emptyDir: { sizeLimit: 6Gi }
   containers:
@@ -1020,7 +1020,7 @@ kubectl auth can-i --list -n shop-prod --as=system:serviceaccount:shop-prod:defa
       <rect x="20" y="182" width="450" height="50" rx="8" class="ne"/><text x="245" y="212" class="c w">힙  -XX:MaxRAMPercentage=75 → 1.5Gi</text>
       <text x="545" y="206" class="c" style="font-size:12px">힙 밖</text><text x="545" y="222" class="c sm">메타·스레드·버퍼</text>
       <path d="M620 182V244" class="lh" style="marker-end:none"/><text x="630" y="250" class="sm hot">limit 2Gi: 넘으면 OOMKilled</text>
-      <text x="20" y="270" class="sm">트랙 1의 3강 그림이 이 막대 하나에 들어간다. 힙을 limit의 100%로 주면 힙 밖 몫이 없어 반드시 죽는다.</text>
+      <text x="20" y="270" class="sm">트랙 1의 4강 그림이 이 막대 하나에 들어간다. 힙을 limit의 100%로 주면 힙 밖 몫이 없어 반드시 죽는다.</text>
       <text x="700" y="186" class="bd">QoS 등급</text>
       <text x="700" y="210" class="sm"><tspan class="emt" style="font-weight:600">Guaranteed</tspan>  requests = limits</text>
       <text x="700" y="232" class="sm">Burstable  requests &lt; limits</text>
@@ -1045,7 +1045,7 @@ kubectl auth can-i --list -n shop-prod --as=system:serviceaccount:shop-prod:defa
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
-    <p>트랙 1의 3강에서 “16GB 서버에 WAS 2개면 각 -Xmx4g, 힙 밖과 OS 몫 남기기”를 손으로 계산했습니다. 그 계산이 그대로 requests·limits가 됩니다. 달라진 점은 ① 서버 한 대를 WAS 전용으로 쓰지 않고 여러 앱이 노드를 나눠 쓰며, ② 계산이 틀리면 VM처럼 스왑으로 버티지 않고 즉시 죽는다는 것입니다. 그리고 트랙 1의 4강 “WAS 대수 × 풀 크기 ≤ DB 세션” 계산은 replicas와 HPA 최대치로 다시 해야 합니다.</p>
+    <p>트랙 1의 4강에서 “16GB 서버에 WAS 2개면 각 -Xmx4g, 힙 밖과 OS 몫 남기기”를 손으로 계산했습니다. 그 계산이 그대로 requests·limits가 됩니다. 달라진 점은 ① 서버 한 대를 WAS 전용으로 쓰지 않고 여러 앱이 노드를 나눠 쓰며, ② 계산이 틀리면 VM처럼 스왑으로 버티지 않고 즉시 죽는다는 것입니다. 그리고 트랙 1의 5강 “WAS 대수 × 풀 크기 ≤ DB 세션” 계산은 replicas와 HPA 최대치로 다시 해야 합니다.</p>
   </div>
 
   <h3>설정 예시</h3>
@@ -1107,13 +1107,13 @@ kubectl get pods -A --field-selector=status.phase=Failed | grep Evicted   # 축�
       <path d="M740 75H788" class="lh"/>
       <text x="20" y="264" class="sm">Pod는 수십 초, 노드는 수 분이 걸린다. 갑작스런 피크는 자동 확장보다 빠를 수 있다.</text>
     </svg></div>
-    <figcaption>Pod 수가 두 배가 되면 DB 연결도 두 배가 됩니다. HPA의 최대 replicas는 “부하가 몰려도 DB가 버틸 수 있는 Pod 수”로 정해야 합니다. 트랙 1의 4강 계산을 여기서 다시 합니다.</figcaption>
+    <figcaption>Pod 수가 두 배가 되면 DB 연결도 두 배가 됩니다. HPA의 최대 replicas는 “부하가 몰려도 DB가 버틸 수 있는 Pod 수”로 정해야 합니다. 트랙 1의 5강 계산을 여기서 다시 합니다.</figcaption>
   </figure>
 
   <h3>핵심 개념</h3>
   <ul class="k">
     <li><b>HPA</b>: 지표의 목표치(예: CPU가 requests의 70%)를 두고, 현재 값에 비례해 replicas를 조정합니다. 기본으로 늘릴 때는 빠르게, 줄일 때는 5분 정도 지켜본 뒤 천천히 줄입니다(<code>behavior</code>로 조정).</li>
-    <li><b>CPU 기준의 함정</b>: WAS는 DB를 기다리느라 CPU는 낮은데 응답이 느린 경우가 많습니다(트랙 1의 4강). 이럴 때 CPU 기준 HPA는 늘지 않거나, 늘어도 소용이 없습니다. 초당 요청 수나 처리 중 요청 수 같은 앱 지표를 쓰려면 Prometheus 어댑터나 KEDA를 붙입니다.</li>
+    <li><b>CPU 기준의 함정</b>: WAS는 DB를 기다리느라 CPU는 낮은데 응답이 느린 경우가 많습니다(트랙 1의 5강). 이럴 때 CPU 기준 HPA는 늘지 않거나, 늘어도 소용이 없습니다. 초당 요청 수나 처리 중 요청 수 같은 앱 지표를 쓰려면 Prometheus 어댑터나 KEDA를 붙입니다.</li>
     <li><b>VPA</b>: Pod 수 대신 requests 크기를 조정합니다. 같은 지표로 HPA와 동시에 쓰면 서로 싸우므로, 보통 권고 모드로 “적정 requests”를 알아내는 데 씁니다.</li>
     <li><b>노드 오토스케일링</b>: Pending Pod가 생기면 노드를 추가하고, 한참 비어 있는 노드는 Pod를 옮긴 뒤 제거합니다. Cluster Autoscaler(노드 그룹 단위), Karpenter(Pod에 맞는 인스턴스를 골라 생성)가 대표적입니다.</li>
     <li><b>PodDisruptionBudget</b>: 노드 축소·업그레이드로 Pod를 내보낼 때 “최소 몇 개는 남겨라”를 지키게 합니다. 이게 없으면 노드 정리 중에 WAS가 한꺼번에 빠질 수 있습니다.</li>
@@ -1156,7 +1156,7 @@ kubectl get pdb -A</pre></div>
   <h3>자주 나는 장애와 확인 순서</h3>
   <div class="tw"><table class="stack"><thead><tr><th>증상</th><th>흔한 원인</th><th>운영자가 볼 것</th></tr></thead><tbody>
     <tr><td>HPA 지표가 unknown</td><td>requests 없음, metrics-server 없음</td><td><code>describe hpa</code>, <code>kubectl top</code> 동작 여부</td></tr>
-    <tr><td>부하가 높은데 안 늘어남</td><td>CPU 기준인데 병목은 DB 대기</td><td>앱 지표 기반 HPA 검토, 트랙 1의 4강</td></tr>
+    <tr><td>부하가 높은데 안 늘어남</td><td>CPU 기준인데 병목은 DB 대기</td><td>앱 지표 기반 HPA 검토, 트랙 1의 5강</td></tr>
     <tr><td>늘었다 줄었다 반복(플래핑)</td><td>안정화 시간 부족, 기동 직후 CPU</td><td><code>behavior</code> 설정</td></tr>
     <tr><td>확장 직후 DB 연결 에러</td><td>maxReplicas × 풀 > DB 한도</td><td>DB 세션 수, maxReplicas 역산</td></tr>
     <tr><td>노드 정리 중 서비스 중단</td><td>PDB 없음</td><td>PDB 설정, 노드 drain 기록</td></tr>
@@ -1197,7 +1197,7 @@ kubectl get pdb -A</pre></div>
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
-    <p>트랙 1에서 배포는 <b>작업 계획서 → 승인 → 작업자가 순서대로 실행 → 결과 보고</b>였습니다. GitOps에서는 작업 계획서가 PR, 승인이 리뷰, 실행이 sync, 결과 보고가 Argo CD 화면입니다. 그리고 “운영 서버에 몰래 고쳐 둔 설정”이 생기면 drift로 바로 드러납니다. 트랙 1의 12강에서 Ansible로 하던 “수정은 코드로만” 원칙을 도구가 강제하는 셈입니다.</p>
+    <p>트랙 1에서 배포는 <b>작업 계획서 → 승인 → 작업자가 순서대로 실행 → 결과 보고</b>였습니다. GitOps에서는 작업 계획서가 PR, 승인이 리뷰, 실행이 sync, 결과 보고가 Argo CD 화면입니다. 그리고 “운영 서버에 몰래 고쳐 둔 설정”이 생기면 drift로 바로 드러납니다. 트랙 1의 13강에서 Ansible로 하던 “수정은 코드로만” 원칙을 도구가 강제하는 셈입니다.</p>
   </div>
 
   <h3>설정 예시</h3>
@@ -1273,7 +1273,7 @@ spec:
       <text x="20" y="228" class="sm">· 검증 클러스터에서 먼저</text>
       <text x="20" y="264" class="sm hot">버전은 건너뛰지 않는다. 컨트롤 플레인은 한 번에 한 마이너 버전씩.</text>
     </svg></div>
-    <figcaption>순서는 언제나 백업 → 컨트롤 플레인 → 노드입니다. 노드는 9강(트랙 1)의 롤링 배포처럼 한 대씩 비우고 올리고 다시 넣습니다. 노드를 비우는 drain이 PDB를 지키기 때문에, PDB가 너무 빡빡하면 업그레이드가 멈춥니다.</figcaption>
+    <figcaption>순서는 언제나 백업 → 컨트롤 플레인 → 노드입니다. 노드는 10강(트랙 1)의 롤링 배포처럼 한 대씩 비우고 올리고 다시 넣습니다. 노드를 비우는 drain이 PDB를 지키기 때문에, PDB가 너무 빡빡하면 업그레이드가 멈춥니다.</figcaption>
   </figure>
 
   <h3>핵심 개념</h3>
@@ -1283,7 +1283,7 @@ spec:
     <li><b>API 제거</b>: 오래된 API 버전(예: <code>extensions/v1beta1</code> Ingress)은 예고 뒤 제거됩니다. 업그레이드 전에 클러스터와 Git의 YAML에서 쓰고 있는지 찾아야 합니다(pluto, kubent 같은 도구).</li>
     <li><b>etcd 백업</b>: 직접 구축이라면 정기 스냅샷과 복구 연습이 필수입니다. 단, etcd 백업은 “쿠버네티스 객체”만 담고 PV 안의 데이터는 담지 않습니다. 데이터까지 담으려면 Velero 같은 도구와 볼륨 스냅샷을 씁니다.</li>
     <li><b>노드는 가축</b>: 노드를 고치기보다 새로 만들어 교체하는 쪽이 기본입니다. OS 패치도 새 노드 이미지로 교체하는 방식이 늘고 있습니다.</li>
-    <li><b>인증서</b>: kubeadm 클러스터의 내부 인증서는 기본 1년입니다. 업그레이드를 1년 넘게 안 하면 어느 날 API 서버가 인증서 만료로 멈춥니다(트랙 1의 7강을 클러스터 안에서 다시 만나는 셈).</li>
+    <li><b>인증서</b>: kubeadm 클러스터의 내부 인증서는 기본 1년입니다. 업그레이드를 1년 넘게 안 하면 어느 날 API 서버가 인증서 만료로 멈춥니다(트랙 1의 8강을 클러스터 안에서 다시 만나는 셈).</li>
   </ul>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
@@ -1342,7 +1342,7 @@ kubeadm upgrade plan                                       # 올릴 수 있는 �
       <text x="300" y="162" class="c sm">describe의</text><text x="300" y="180" class="c sm">Failed to pull</text><text x="300" y="206" class="c sm">태그 · 인증</text><text x="300" y="224" class="c sm">폐쇄망 반입</text><text x="300" y="250" class="c sm emt">2강</text>
       <text x="500" y="162" class="c sm">logs --previous</text><text x="500" y="180" class="c sm">종료 코드</text><text x="500" y="206" class="c sm">137 메모리 · 1 앱</text><text x="500" y="224" class="c sm">liveness 실패</text><text x="500" y="250" class="c sm emt">4강 · 11강</text>
       <text x="700" y="162" class="c sm">describe의</text><text x="700" y="180" class="c sm">Readiness failed</text><text x="700" y="206" class="c sm">경로 · 포트</text><text x="700" y="224" class="c sm">DB 등 의존성</text><text x="700" y="250" class="c sm emt">4강 · 6강</text>
-      <text x="900" y="162" class="c sm">그런데 느리거나</text><text x="900" y="180" class="c sm">에러가 난다면</text><text x="900" y="206" class="c sm">스레드 덤프</text><text x="900" y="224" class="c sm">풀 · GC · 쓰로틀링</text><text x="900" y="250" class="c sm emt">트랙 1 · 3·4·8강</text>
+      <text x="900" y="162" class="c sm">그런데 느리거나</text><text x="900" y="180" class="c sm">에러가 난다면</text><text x="900" y="206" class="c sm">스레드 덤프</text><text x="900" y="224" class="c sm">풀 · GC · 쓰로틀링</text><text x="900" y="250" class="c sm emt">트랙 1 · 4·5·9강</text>
       <rect x="20" y="290" width="960" height="60" rx="10" class="zg"/>
       <text x="40" y="316" class="bd">어느 경우든 먼저</text>
       <text x="40" y="338" class="sm">kubectl get events --sort-by=.lastTimestamp  ·  최근 배포·설정 변경 이력(13강)  ·  같은 노드의 다른 Pod도 이상한가</text>
@@ -1355,7 +1355,7 @@ kubeadm upgrade plan                                       # 올릴 수 있는 �
     <tr><td>배포 직후 새 Pod만 CrashLoop</td><td>logs --previous에 “Could not resolve placeholder”</td><td>새 버전이 요구하는 설정 키가 ConfigMap에 없음. 설정 추가 후 재배포, 그동안 <code>rollout undo</code></td></tr>
     <tr><td>트래픽 피크에 Pod가 줄줄이 재시작</td><td>Events에 Liveness probe failed, 재시작 직전 GC 로그에 긴 정지</td><td>liveness가 GC 정지를 못 견딤. 타임아웃·실패 횟수 완화, 힙 점검</td></tr>
     <tr><td>Ready인데 응답이 들쭉날쭉</td><td>CPU 사용률은 낮은데 cpu.stat의 throttled 증가</td><td>CPU limit 쓰로틀링(1·11강). limit 제거나 상향</td></tr>
-    <tr><td>Pod들이 Ready에서 하나씩 빠짐</td><td>readiness가 DB 확인 포함, 스레드 덤프에 getConnection 대기</td><td>커넥션 풀 고갈(트랙 1의 4강). 느린 쿼리 확인, 풀·DB 한도 재계산</td></tr>
+    <tr><td>Pod들이 Ready에서 하나씩 빠짐</td><td>readiness가 DB 확인 포함, 스레드 덤프에 getConnection 대기</td><td>커넥션 풀 고갈(트랙 1의 5강). 느린 쿼리 확인, 풀·DB 한도 재계산</td></tr>
     <tr><td>특정 노드의 Pod만 이상</td><td>그 노드 Conditions에 DiskPressure·MemoryPressure</td><td>노드 문제. cordon 후 drain, 원인 확인 뒤 교체</td></tr>
     <tr><td>Ingress에서 503, Pod는 정상</td><td>Service의 EndpointSlice가 비어 있음</td><td>라벨 오타 또는 targetPort 불일치(6강)</td></tr>
     <tr><td>OOMKilled인데 힙은 여유</td><td>힙 밖 메모리 증가(스레드 수, 다이렉트 버퍼)</td><td>NMT(<code>-XX:NativeMemoryTracking=summary</code>)로 확인, 힙 비율 낮추기</td></tr>
@@ -1370,14 +1370,14 @@ kubectl logs -l app=shop --since=10m --prefix | grep -i error       # 여러 Pod
 # 셸 없는 이미지(distroless)에 디버그 컨테이너 붙이기
 kubectl debug -it shop-7f9c-d --image=nicolaka/netshoot --target=shop
 
-# 트랙 1의 8강 그대로: 스레드 덤프 3회
+# 트랙 1의 9강 그대로: 스레드 덤프 3회
 for i in 1 2 3; do kubectl exec shop-7f9c-d -- jcmd 1 Thread.print &gt; td_$i.txt; sleep 5; done
 
 # 문제 Pod를 서비스에서만 떼어 두고 분석 (라벨을 바꾸면 Deployment가 새 Pod를 띄움)
 kubectl label pod shop-7f9c-d app=shop-quarantine --overwrite</pre></div>
 
   <div class="cmp"><strong>미들웨어와 비교</strong>
-    <p>트랙 1의 8강 원칙 “증거 먼저, 복구 다음”이 쿠버네티스에서는 더 어렵습니다. 쿠버네티스가 사람보다 먼저 재시작해 버리니까요. 마지막 명령처럼 <b>문제 Pod의 라벨을 바꿔 서비스에서 떼어 내면</b>, Deployment는 대신할 새 Pod를 띄우고 문제 Pod는 살아 있는 채로 남습니다. “LB에서 빼고 분석”을 쿠버네티스식으로 하는 방법입니다. 분석이 끝나면 그 Pod는 직접 지우면 됩니다.</p>
+    <p>트랙 1의 9강 원칙 “증거 먼저, 복구 다음”이 쿠버네티스에서는 더 어렵습니다. 쿠버네티스가 사람보다 먼저 재시작해 버리니까요. 마지막 명령처럼 <b>문제 Pod의 라벨을 바꿔 서비스에서 떼어 내면</b>, Deployment는 대신할 새 Pod를 띄우고 문제 Pod는 살아 있는 채로 남습니다. “LB에서 빼고 분석”을 쿠버네티스식으로 하는 방법입니다. 분석이 끝나면 그 Pod는 직접 지우면 됩니다.</p>
   </div>
 
   <div class="memo"><strong>현장 메모</strong>
